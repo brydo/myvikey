@@ -11,8 +11,8 @@ function loadDemo() {
     if (nodes[id]) return nodes[id];
     const classes = new Set(id === 'code-error' ? ['hidden'] : []);
     nodes[id] = {
-      hidden: ['finder', 'manager', 'lost-banner', 'lost-preview', 'finder-photo', 'contact-details', 'contact-unavailable'].includes(id),
-      required: false, value: '', textContent: '', handlers: {},
+      hidden: ['finder', 'manager', 'lost-banner', 'lost-preview', 'finder-photo', 'finder-learn', 'manager-name-setting', 'contact-details', 'contact-unavailable'].includes(id),
+      required: false, checked: false, value: '', textContent: '', handlers: {},
       className: '', focused: false, scrolls: 0, src: '', alt: '', onerror: null,
       classList: {
         add(name) { classes.add(name); },
@@ -40,7 +40,7 @@ function loadDemo() {
   form.elements = {
     kind, needs: node('needs'), code: node('code'), name: node('name'),
     desc: node('desc'), temper: node('temper'), note: node('note'),
-    phone: node('phone')
+    phone: node('phone'), hideNameUntilLost: node('hide-name')
   };
   Object.assign(form.elements, {
     name: { value: 'Milo' },
@@ -182,4 +182,46 @@ test('finder displays the sample photo when no upload is selected', () => {
   node('activate-tag').handlers.click();
   assert.equal(node('finder-photo').src, 'https://pub-07ed0b0955a4401f9956c3ca7a33c40e.r2.dev/Demoonlylost.jpg');
   assert.equal(node('finder-photo').alt, 'Sample photo');
+});
+
+test('pet name choice follows activation, lost mode and manager changes', () => {
+  const { form, node } = loadDemo();
+  node('code').value = 'DEMO1234';
+  form.elements.hideNameUntilLost.checked = true;
+  form.elements.photo.files = [{ type: 'image/png' }];
+  node('activate-tag').handlers.click();
+  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® tag.');
+  assert.equal(node('finder-photo').alt, 'Photo of the pet');
+  assert.equal(node('finder-learn').hidden, false);
+  node('open-manager').handlers.click();
+  assert.equal(node('manager-hide-name').checked, true);
+  node('toggle-lost').handlers.click();
+  node('view-finder').handlers.click();
+  assert.equal(node('finder-name').textContent, 'Milo');
+  assert.equal(node('finder-photo').alt, 'Photo of Milo');
+  assert.equal(node('finder-learn').hidden, true);
+  node('open-manager').handlers.click();
+  node('toggle-lost').handlers.click();
+  node('view-finder').handlers.click();
+  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® tag.');
+  assert.equal(node('finder-photo').alt, 'Photo of the pet');
+  node('open-manager').handlers.click();
+  const choice = node('manager-hide-name');
+  choice.checked = false;
+  choice.handlers.change.call(choice);
+  node('view-finder').handlers.click();
+  assert.equal(node('finder-name').textContent, 'Milo');
+  assert.equal(node('finder-photo').alt, 'Photo of Milo');
+});
+
+test('name hiding applies only to pets', () => {
+  const { form, kind, node } = loadDemo();
+  kind.value = 'item';
+  kind.handlers.change();
+  form.elements.hideNameUntilLost.checked = true;
+  node('code').value = 'DEMO1234';
+  node('activate-tag').handlers.click();
+  assert.equal(node('finder-name').textContent, 'Milo');
+  assert.equal(node('finder-learn').hidden, true);
+  assert.equal(node('manager-name-setting').hidden, true);
 });

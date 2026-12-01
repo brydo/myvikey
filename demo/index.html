@@ -68,6 +68,8 @@ textarea{min-height:80px}
 
 <label for="temper">Temperament</label>
 <select id="temper" name="temper"><option value="friendly">Friendly</option><option value="shy">Shy (approach gently)</option><option value="nervous">Nervous (may bolt)</option><option value="nochase">Do not chase (call me)</option></select>
+<label class="opt"><input type="checkbox" name="hideNameUntilLost"> Hide my pet's name until I mark the tag lost</label>
+<p class="hint">Other details and the photo remain visible. Avoid including the name in the description or note if you want to keep it private.</p>
 </div>
 
 <label for="note">Note for the finder <span class="hint">(max 200)</span></label>
@@ -95,6 +97,7 @@ textarea{min-height:80px}
 <p class="small">Finder view · This is what someone scanning the tag sees</p>
 <div class="banner" id="lost-banner" hidden>This pet has been reported LOST. Please contact the owner.</div>
 <h1 id="finder-name"></h1>
+<p id="finder-learn" hidden><a href="https://www.vi-key.uk/lostandfound">Learn about V I Key®</a></p>
 <p id="finder-kind"></p>
 <img class="photo" id="finder-photo" alt="" hidden>
 <p class="small" id="photo-note"></p>
@@ -118,6 +121,11 @@ textarea{min-height:80px}
 <section id="manager" hidden>
 <p class="small">Private owner manager · Demo only</p>
 <h1>Manage this demo tag</h1>
+<div class="card" id="manager-name-setting" hidden>
+<h2>Pet name visibility</h2>
+<label class="opt"><input type="checkbox" id="manager-hide-name"> Hide my pet's name until I mark the tag lost</label>
+<p class="hint">The name appears when lost mode is on. Other details and the photo remain visible, so avoid including the name in the description or note.</p>
+</div>
 <div class="card">
 <h2>Lost mode</h2>
 <p>Mark the tag as lost to show a clear alert to finders. Mark it found to remove the alert. On a real tag, lost mode switches off after 14 days unless renewed.</p>
@@ -132,8 +140,9 @@ textarea{min-height:80px}
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id)};
-  var form=$('activation-form'),kind=form.elements.kind,needs=form.elements.needs,lost=false,tag={};
+  var form=$('activation-form'),kind=form.elements.kind,needs=form.elements.needs,lost=false,tag={},ownPhoto=false;
   var samplePhoto='https://pub-07ed0b0955a4401f9956c3ca7a33c40e.r2.dev/Demoonlylost.jpg';
+  function showName(){return tag.kind!=='pet'||!tag.hideNameUntilLost||lost}
   function show(view){
     $('setup').hidden=view!=='setup';
     $('finder').hidden=view!=='finder';
@@ -151,7 +160,9 @@ textarea{min-height:80px}
     $('lost-banner').hidden=!lost;
     $('lost-preview').textContent=$('lost-banner').textContent;
     $('lost-preview').hidden=!lost;
-    $('finder-name').textContent=tag.name;
+    $('finder-name').textContent=showName()?tag.name:'Hello! I’m wearing a V I Key® tag.';
+    $('finder-learn').hidden=showName();
+    if(ownPhoto)$('finder-photo').alt=showName()?'Photo of '+tag.name:'Photo of the pet';
     $('finder-kind').textContent=tag.kind==='pet'?'Pet':'Item';
     $('finder-description').textContent=tag.description;
     $('finder-needs').textContent=tag.needs?'Care needs: '+tag.needs:'';
@@ -168,6 +179,7 @@ textarea{min-height:80px}
   }
   function showSamplePhoto(note){
     var image=$('finder-photo');
+    ownPhoto=false;
     image.onerror=function(){
       image.onerror=null;
       image.hidden=true;
@@ -180,11 +192,12 @@ textarea{min-height:80px}
   }
   function showUploadedPhoto(dataUrl){
     var image=$('finder-photo');
+    ownPhoto=true;
     image.onerror=function(){
       showSamplePhoto('Your photo could not be shown; the demo sample is displayed instead.');
     };
     image.src=dataUrl;
-    image.alt='Photo of '+tag.name;
+    image.alt=showName()?'Photo of '+tag.name:'Photo of the pet';
     image.hidden=false;
     $('photo-note').textContent='Your photo is shown only in this browser demo.';
   }
@@ -204,10 +217,13 @@ textarea{min-height:80px}
       temper:form.elements.temper.value.trim(),
       note:form.elements.note.value.trim(),
       phone:form.elements.phone.value.trim(),
+      hideNameUntilLost:kind.value==='pet'&&form.elements.hideNameUntilLost.checked,
       methods:Array.from(form.querySelectorAll('[name="methods"]:checked'),function(input){return input.value}),
       revealMode:form.querySelector('[name="revealMode"]:checked').value
     };
     lost=false;
+    $('manager-name-setting').hidden=tag.kind!=='pet';
+    $('manager-hide-name').checked=tag.hideNameUntilLost;
     $('manager-status').textContent='This tag is not marked lost.';
     $('toggle-lost').textContent='Mark as lost';
     $('toggle-lost').className='btn danger';
@@ -233,6 +249,10 @@ textarea{min-height:80px}
   $('activate-tag').addEventListener('click',function(){activate()});
   $('open-manager').addEventListener('click',function(){show('manager')});
   $('view-finder').addEventListener('click',function(){updateFinder();show('finder')});
+  $('manager-hide-name').addEventListener('change',function(){
+    tag.hideNameUntilLost=this.checked;
+    updateFinder();
+  });
   $('toggle-lost').addEventListener('click',function(){
     lost=!lost;
     $('manager-status').textContent=lost?'Lost mode is on. The finder view now shows the lost alert.':'The tag is marked found. The lost alert is removed from the finder view.';
