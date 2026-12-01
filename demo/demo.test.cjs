@@ -9,9 +9,11 @@ function loadDemo() {
   const nodes = {};
   function node(id) {
     if (nodes[id]) return nodes[id];
-    const classes = new Set(id === 'demo-msg' ? ['hidden'] : []);
+    const classes = new Set(id === 'code-error' ? ['hidden'] : []);
     nodes[id] = {
-      required: false, value: 'pet', handlers: {}, scrolls: 0,
+      hidden: ['finder', 'manager', 'lost-banner', 'contact-details', 'contact-unavailable'].includes(id),
+      required: false, value: '', textContent: '', handlers: {},
+      className: '', focused: false, scrolls: 0,
       classList: {
         add(name) { classes.add(name); },
         remove(name) { classes.delete(name); },
@@ -24,38 +26,62 @@ function loadDemo() {
         }
       },
       addEventListener(event, fn) { this.handlers[event] = fn; },
+      focus() { this.focused = true; },
       scrollIntoView() { this.scrolls++; }
     };
     return nodes[id];
   }
-  const form = node('form');
+
+  const form = node('activation-form');
   const kind = node('kind');
-  const needs = node('needs');
+  kind.value = 'pet';
+  const methods = [{ value: 'call', checked: true }, { value: 'sms', checked: false }];
+  const revealMode = { value: 'lostonly' };
+  form.elements = {
+    kind, needs: node('needs'), code: node('code'), name: node('name'),
+    desc: node('desc'), temper: node('temper'), note: node('note'),
+    phone: node('phone')
+  };
+  Object.assign(form.elements, {
+    name: { value: 'Milo' },
+    desc: { value: 'Tabby cat' },
+    temper: { value: 'Friendly' },
+    note: { value: 'Please call if found.' },
+    phone: { value: '07123456789' }
+  });
+  form.reportValidity = () => true;
+  form.querySelectorAll = selector => selector === '[name="methods"]:checked'
+    ? methods.filter(method => method.checked)
+    : [];
+  form.querySelector = selector => selector === '[name="revealMode"]:checked' ? revealMode : null;
+
   const petOnly = node('pet-only');
   const document = {
     getElementById: node,
-    querySelector: selector => selector === 'form.card' ? form : null,
     querySelectorAll: selector => selector === '.pet-only' ? [petOnly] : []
   };
-  runInNewContext(script, { document });
-  return { html, form, kind, needs, petOnly, message: node('demo-msg') };
+  const location = { href: '/demo/' };
+  runInNewContext(script, { document, window: { location, scrollTo() {} } });
+
+  return { html, form, kind, methods, revealMode, petOnly, location, node };
 }
 
-test('demo mirrors the tag activation form and prevents live activation', () => {
+test('demo notice stays above every view and activation cannot post to the live tag route', () => {
   const { html } = loadDemo();
-  assert.match(html, /<title>Activate your tag · V I Key®<\/title>/);
-  assert.match(html, /<h1>Activate your V I Key® tag<\/h1>/);
-  assert.match(html, /class="okmsg hidden" id="demo-msg" role="status"/);
-  assert.match(html, /action="\/found\/bykhcd4wqnuv\/claim"/);
-  assert.match(html, /<div class="pet-only">/);
-  assert.match(html, /name="revealMode" value="always" checked/);
-  assert.match(html, /name="revealMode" value="lostonly"/);
-  assert.match(html, /https:\/\/vi-key\.uk\/privacy\//);
+  assert.match(html, /id="demo-notice" role="note"><strong>Demo only\.<\/strong>/);
+  assert.ok(html.indexOf('id="demo-notice"') < html.indexOf('<section id="setup">'));
+  assert.match(html, /<form class="card" id="activation-form" autocomplete="off">/);
+  assert.match(html, /id="activate-tag" type="button"/);
+  assert.doesNotMatch(html, /\baction="/);
+  assert.doesNotMatch(html, /method="post"/);
+  assert.doesNotMatch(html, /\/found\/bykhcd4wqnuv\/claim/);
+  assert.match(html, /id="finder"/);
+  assert.match(html, /id="manager"/);
 });
 
-test('demo makes care needs optional for items and prevents activation on submit', () => {
-  const { form, kind, needs, petOnly, message } = loadDemo();
-  assert.equal(message.classList.contains('hidden'), true);
+test('item selection hides pet fields and makes care needs optional', () => {
+  const { kind, petOnly, node } = loadDemo();
+  const needs = node('needs');
   assert.equal(needs.required, true);
   assert.equal(petOnly.classList.contains('hidden'), false);
 
@@ -68,10 +94,46 @@ test('demo makes care needs optional for items and prevents activation on submit
   kind.handlers.change();
   assert.equal(needs.required, true);
   assert.equal(petOnly.classList.contains('hidden'), false);
+});
 
+test('activation opens finder view and manager lost mode updates finder state in place', () => {
+  const { form, location, node } = loadDemo();
   let prevented = false;
+
+  node('code').value = 'WRONG';
   form.handlers.submit({ preventDefault() { prevented = true; } });
+  assert.equal(node('code-error').classList.contains('hidden'), false);
+  assert.equal(node('setup').hidden, false);
+  assert.equal(node('finder').hidden, true);
+
+  node('code').value = 'DEMO-1234';
+  node('activate-tag').handlers.click();
   assert.equal(prevented, true);
-  assert.equal(message.classList.contains('hidden'), false);
-  assert.equal(message.scrolls, 1);
+  assert.equal(node('code-error').classList.contains('hidden'), true);
+  assert.equal(node('setup').hidden, true);
+  assert.equal(node('finder').hidden, false);
+  assert.equal(node('manager').hidden, true);
+  assert.equal(node('finder-name').textContent, 'Milo');
+  assert.equal(node('finder-description').textContent, 'Tabby cat');
+  assert.equal(node('contact-details').hidden, true);
+  assert.equal(node('contact-unavailable').hidden, false);
+
+  node('open-manager').handlers.click();
+  assert.equal(node('manager').hidden, false);
+  node('toggle-lost').handlers.click();
+  assert.match(node('manager-status').textContent, /Lost mode is on/);
+  assert.equal(node('toggle-lost').textContent, 'Mark as found');
+  node('view-finder').handlers.click();
+  assert.equal(node('lost-banner').hidden, false);
+  assert.match(node('lost-banner').textContent, /reported LOST/);
+  assert.equal(node('contact-details').hidden, false);
+  assert.equal(node('finder-methods').textContent, 'Contact by: call');
+
+  node('open-manager').handlers.click();
+  node('toggle-lost').handlers.click();
+  assert.equal(node('toggle-lost').textContent, 'Mark as lost');
+  node('view-finder').handlers.click();
+  assert.equal(node('lost-banner').hidden, true);
+  assert.equal(node('contact-details').hidden, true);
+  assert.equal(location.href, '/demo/');
 });

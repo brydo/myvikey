@@ -32,19 +32,21 @@ textarea{min-height:80px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .photo{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;margin:8px 0}
 .hidden{display:none}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
+<div class="okmsg" id="demo-notice" role="note"><strong>Demo only.</strong> No tag will be activated, and nothing is sent or saved. Use fictional details; all screens and changes stay in this page until you refresh.</div>
 
+<section id="setup">
 <h1>Activate your V I Key® tag</h1>
-<p>Enter the claim code from your card and tell us what this tag is for.</p>
-
-<div class="okmsg hidden" id="demo-msg" role="status">This is a demo page — no tag will be activated.</div>
-
-<form class="card" method="post" action="/found/bykhcd4wqnuv/claim" autocomplete="off">
+<p>Enter the demo claim code and tell us what this tag is for.</p>
+<form class="card" id="activation-form" autocomplete="off">
 <label for="code">Claim code</label>
 <input type="text" id="code" name="code" required maxlength="16" autocapitalize="characters" autocomplete="off">
+<p class="hint">Use <strong>DEMO1234</strong> for this demo.</p>
+<p class="err hidden" id="code-error" role="alert">Enter the demo claim code DEMO1234.</p>
 
 <label for="kind">This tag is for a</label>
 <select id="kind" name="kind"><option value="pet" selected>Pet</option><option value="item">Item</option></select>
@@ -79,18 +81,116 @@ textarea{min-height:80px}
 <label class="opt"><input type="radio" name="revealMode" value="always" checked> Always (recommended: a finder can reach you before you know your pet is missing)</label>
 <label class="opt"><input type="radio" name="revealMode" value="lostonly"> Only while the tag is marked lost</label>
 
-<p class="small">We store only what you enter here, to help a finder return your pet or item. No tracking, no cookies. See our <a href="https://vi-key.uk/privacy/">privacy notice</a>.</p>
-<button class="btn" type="submit">Activate tag</button>
+<p class="small">On a real tag, the service stores only what you enter here to help a finder return your pet or item. No tracking, no cookies. See the <a href="https://vi-key.uk/privacy/">privacy notice</a>.</p>
+<button class="btn" id="activate-tag" type="button">Activate tag</button>
 </form>
+</section>
+
+<section id="finder" hidden>
+<p class="small">Finder view · This is what someone scanning the tag sees</p>
+<div class="banner" id="lost-banner" hidden>This pet has been reported LOST. Please contact the owner.</div>
+<h1 id="finder-name"></h1>
+<p id="finder-kind"></p>
+<div class="card">
+<p id="finder-description"></p>
+<p id="finder-needs"></p>
+<p id="finder-temper"></p>
+<p id="finder-note" style="white-space:pre-line"></p>
+</div>
+<div class="card">
+<h2>Contact the owner</h2>
+<p id="contact-unavailable" class="small" hidden>The owner only shows contact details while this tag is marked lost.</p>
+<div id="contact-details" hidden>
+<p id="finder-phone"></p>
+<p id="finder-methods"></p>
+</div>
+</div>
+<button class="btn sec" id="open-manager" type="button">Open owner manager</button>
+</section>
+
+<section id="manager" hidden>
+<p class="small">Private owner manager · Demo only</p>
+<h1>Manage this demo tag</h1>
+<div class="card">
+<h2>Lost mode</h2>
+<p>Mark the tag as lost to show a clear alert to finders. Mark it found to remove the alert.</p>
+<p class="okmsg" id="manager-status" role="status">This tag is not marked lost.</p>
+<button class="btn danger" id="toggle-lost" type="button">Mark as lost</button>
+</div>
+<button class="btn sec" id="view-finder" type="button">Preview finder view</button>
+</section>
 
 <script>
-(function(){var k=document.getElementById('kind'),needs=document.getElementById('needs');function f(){var pet=k.value==='pet';document.querySelectorAll('.pet-only').forEach(function(e){e.classList.toggle('hidden',!pet)});needs.required=pet}k.addEventListener('change',f);f()})();
 (function(){
-  var form=document.querySelector('form.card'),msg=document.getElementById('demo-msg');
-  form.addEventListener('submit',function(e){
-    e.preventDefault();
-    msg.classList.remove('hidden');
-    msg.scrollIntoView({block:'center'});
+  'use strict';
+  var $=function(id){return document.getElementById(id)};
+  var form=$('activation-form'),kind=form.elements.kind,needs=form.elements.needs,lost=false,tag={};
+  function show(view){
+    $('setup').hidden=view!=='setup';
+    $('finder').hidden=view!=='finder';
+    $('manager').hidden=view!=='manager';
+    window.scrollTo(0,0);
+  }
+  function updateKind(){
+    var pet=kind.value==='pet';
+    document.querySelectorAll('.pet-only').forEach(function(element){element.classList.toggle('hidden',!pet)});
+    needs.required=pet;
+  }
+  function updateFinder(){
+    var subject=tag.kind==='pet'?'pet':'item';
+    $('lost-banner').textContent='This '+subject+' has been reported LOST. Please contact the owner.';
+    $('lost-banner').hidden=!lost;
+    $('finder-name').textContent=tag.name;
+    $('finder-kind').textContent=tag.kind==='pet'?'Pet':'Item';
+    $('finder-description').textContent=tag.description;
+    $('finder-needs').textContent=tag.needs?'Care needs: '+tag.needs:'';
+    $('finder-needs').hidden=tag.kind!=='pet'||!tag.needs;
+    $('finder-temper').textContent=tag.temper?'Temperament: '+tag.temper:'';
+    $('finder-temper').hidden=tag.kind!=='pet'||!tag.temper;
+    $('finder-note').textContent=tag.note;
+    $('finder-note').hidden=!tag.note;
+    var canContact=tag.revealMode==='always'||lost;
+    $('contact-details').hidden=!canContact;
+    $('contact-unavailable').hidden=canContact;
+    $('finder-phone').textContent='Mobile: '+tag.phone;
+    $('finder-methods').textContent='Contact by: '+(tag.methods.length?tag.methods.join(', '):'not specified');
+  }
+  kind.addEventListener('change',updateKind);
+  updateKind();
+  function activate(e){
+    if(e)e.preventDefault();
+    if(!form.reportValidity())return;
+    var code=form.elements.code.value.replace(/[\s-]/g,'').toUpperCase();
+    $('code-error').classList.toggle('hidden',code==='DEMO1234');
+    if(code!=='DEMO1234'){$('code').focus();return}
+    tag={
+      kind:kind.value,
+      name:form.elements.name.value.trim(),
+      description:form.elements.desc.value.trim(),
+      needs:form.elements.needs.value.trim(),
+      temper:form.elements.temper.value.trim(),
+      note:form.elements.note.value.trim(),
+      phone:form.elements.phone.value.trim(),
+      methods:Array.from(form.querySelectorAll('[name="methods"]:checked'),function(input){return input.value}),
+      revealMode:form.querySelector('[name="revealMode"]:checked').value
+    };
+    lost=false;
+    $('manager-status').textContent='This tag is not marked lost.';
+    $('toggle-lost').textContent='Mark as lost';
+    $('toggle-lost').className='btn danger';
+    updateFinder();
+    show('finder');
+  }
+  form.addEventListener('submit',activate);
+  $('activate-tag').addEventListener('click',function(){activate()});
+  $('open-manager').addEventListener('click',function(){show('manager')});
+  $('view-finder').addEventListener('click',function(){updateFinder();show('finder')});
+  $('toggle-lost').addEventListener('click',function(){
+    lost=!lost;
+    $('manager-status').textContent=lost?'Lost mode is on. The finder view now shows the lost alert.':'The tag is marked found. The lost alert is removed from the finder view.';
+    $('toggle-lost').textContent=lost?'Mark as found':'Mark as lost';
+    $('toggle-lost').className=lost?'btn':'btn danger';
+    updateFinder();
   });
 })();
 </script>
