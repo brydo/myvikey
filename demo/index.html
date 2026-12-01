@@ -16,7 +16,8 @@ h1{font-size:1.5rem;margin:.4em 0}h2{font-size:1.1rem;margin:1.2em 0 .4em}
 a{color:var(--accent)}
 label{display:block;font-weight:600;margin:12px 0 4px}
 .hint{color:var(--mute);font-size:.875rem;font-weight:400}
-input[type=text],input[type=tel],select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+input[type=text],input[type=tel],input[type=file],select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+input[type=file]::file-selector-button{margin-right:12px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
 textarea{min-height:80px}
 .opt{display:flex;gap:8px;align-items:center;font-weight:400;margin:6px 0}
 .opt input{width:20px;height:20px;accent-color:var(--accent)}
@@ -41,11 +42,11 @@ textarea{min-height:80px}
 
 <section id="setup">
 <h1>Activate your V I Key® tag</h1>
-<p>Enter the demo claim code and tell us what this tag is for.</p>
+<p>To try the demo, enter the claim code <strong>DEMO1234</strong> below and tell us what this tag is for.</p>
 <form class="card" id="activation-form" autocomplete="off">
 <label for="code">Claim code</label>
-<input type="text" id="code" name="code" required maxlength="16" autocapitalize="characters" autocomplete="off">
-<p class="hint">Use <strong>DEMO1234</strong> for this demo.</p>
+<input type="text" id="code" name="code" required maxlength="16" autocapitalize="characters" autocomplete="off" aria-describedby="code-hint code-error">
+<p class="hint" id="code-hint">Enter <strong>DEMO1234</strong> to continue with the demo.</p>
 <p class="err hidden" id="code-error" role="alert">Enter the demo claim code DEMO1234.</p>
 
 <label for="kind">This tag is for a</label>
@@ -56,6 +57,10 @@ textarea{min-height:80px}
 
 <label for="desc">Description <span class="hint">(max 120)</span></label>
 <input type="text" id="desc" name="desc" maxlength="120" required value="">
+
+<label for="photo">Photo <span class="hint">(optional)</span></label>
+<input type="file" id="photo" name="photo" accept="image/*">
+<p class="hint">Your selected photo stays in this browser and is not uploaded. If you skip it, a sample photo is shown.</p>
 
 <div class="pet-only">
 <label for="needs">Care needs <span class="hint">(enter "None" if applicable, max 120)</span></label>
@@ -70,7 +75,7 @@ textarea{min-height:80px}
 
 <label for="phone">Your mobile number</label>
 <input type="tel" id="phone" name="phone" maxlength="30" required autocomplete="tel" value="">
-<div class="hint">Stored encrypted. Only shown to a finder who passes a bot check.</div>
+<div class="hint">On a real tag, this is stored encrypted and only shown to a finder who passes a bot check.</div>
 
 <label>How can a finder contact you?</label>
 <label class="opt"><input type="checkbox" name="methods" value="call"> Call</label>
@@ -91,6 +96,8 @@ textarea{min-height:80px}
 <div class="banner" id="lost-banner" hidden>This pet has been reported LOST. Please contact the owner.</div>
 <h1 id="finder-name"></h1>
 <p id="finder-kind"></p>
+<img class="photo" id="finder-photo" alt="" hidden>
+<p class="small" id="photo-note"></p>
 <div class="card">
 <p id="finder-description"></p>
 <p id="finder-needs"></p>
@@ -125,6 +132,7 @@ textarea{min-height:80px}
   'use strict';
   var $=function(id){return document.getElementById(id)};
   var form=$('activation-form'),kind=form.elements.kind,needs=form.elements.needs,lost=false,tag={};
+  var samplePhoto='https://pub-07ed0b0955a4401f9956c3ca7a33c40e.r2.dev/Demoonlylost.jpg';
   function show(view){
     $('setup').hidden=view!=='setup';
     $('finder').hidden=view!=='finder';
@@ -155,6 +163,28 @@ textarea{min-height:80px}
     $('finder-phone').textContent='Mobile: '+tag.phone;
     $('finder-methods').textContent='Contact by: '+(tag.methods.length?tag.methods.join(', '):'not specified');
   }
+  function showSamplePhoto(note){
+    var image=$('finder-photo');
+    image.onerror=function(){
+      image.onerror=null;
+      image.hidden=true;
+      $('photo-note').textContent='The demo sample photo could not be loaded.';
+    };
+    image.src=samplePhoto;
+    image.alt='Sample photo';
+    image.hidden=false;
+    $('photo-note').textContent=note;
+  }
+  function showUploadedPhoto(dataUrl){
+    var image=$('finder-photo');
+    image.onerror=function(){
+      showSamplePhoto('Your photo could not be shown; the demo sample is displayed instead.');
+    };
+    image.src=dataUrl;
+    image.alt='Photo of '+tag.name;
+    image.hidden=false;
+    $('photo-note').textContent='Your photo is shown only in this browser demo.';
+  }
   kind.addEventListener('change',updateKind);
   updateKind();
   function activate(e){
@@ -179,6 +209,21 @@ textarea{min-height:80px}
     $('toggle-lost').textContent='Mark as lost';
     $('toggle-lost').className='btn danger';
     updateFinder();
+    showSamplePhoto('Sample photo for this demo.');
+    var file=form.elements.photo.files[0];
+    if(file){
+      if(file.type.indexOf('image/')!==0){
+        $('photo-note').textContent='That file is not an image; the demo sample photo is shown instead.';
+      }else{
+        var reader=new FileReader();
+        reader.onload=function(){
+          if(typeof reader.result==='string'&&reader.result.indexOf('data:image/')===0)showUploadedPhoto(reader.result);
+          else showSamplePhoto('Your photo could not be read; the demo sample is displayed instead.');
+        };
+        reader.onerror=function(){showSamplePhoto('Your photo could not be read; the demo sample is displayed instead.')};
+        reader.readAsDataURL(file);
+      }
+    }
     show('finder');
   }
   form.addEventListener('submit',activate);

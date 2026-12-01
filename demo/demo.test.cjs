@@ -11,9 +11,9 @@ function loadDemo() {
     if (nodes[id]) return nodes[id];
     const classes = new Set(id === 'code-error' ? ['hidden'] : []);
     nodes[id] = {
-      hidden: ['finder', 'manager', 'lost-banner', 'contact-details', 'contact-unavailable'].includes(id),
+      hidden: ['finder', 'manager', 'lost-banner', 'finder-photo', 'contact-details', 'contact-unavailable'].includes(id),
       required: false, value: '', textContent: '', handlers: {},
-      className: '', focused: false, scrolls: 0,
+      className: '', focused: false, scrolls: 0, src: '', alt: '', onerror: null,
       classList: {
         add(name) { classes.add(name); },
         remove(name) { classes.delete(name); },
@@ -47,7 +47,8 @@ function loadDemo() {
     desc: { value: 'Tabby cat' },
     temper: { value: 'Friendly' },
     note: { value: 'Please call if found.' },
-    phone: { value: '07123456789' }
+    phone: { value: '07123456789' },
+    photo: { files: [] }
   });
   form.reportValidity = () => true;
   form.querySelectorAll = selector => selector === '[name="methods"]:checked'
@@ -61,7 +62,13 @@ function loadDemo() {
     querySelectorAll: selector => selector === '.pet-only' ? [petOnly] : []
   };
   const location = { href: '/demo/' };
-  runInNewContext(script, { document, window: { location, scrollTo() {} } });
+  function FileReader() {
+    this.readAsDataURL = () => {
+      this.result = 'data:image/png;base64,ZmFrZQ==';
+      this.onload();
+    };
+  }
+  runInNewContext(script, { document, window: { location, scrollTo() {} }, FileReader });
 
   return { html, form, kind, methods, revealMode, petOnly, location, node };
 }
@@ -70,6 +77,8 @@ test('demo notice stays above every view and activation cannot post to the live 
   const { html } = loadDemo();
   assert.match(html, /id="demo-notice" role="note"><strong>Demo only\.<\/strong>/);
   assert.ok(html.indexOf('id="demo-notice"') < html.indexOf('<section id="setup">'));
+  assert.match(html, /To try the demo, enter the claim code <strong>DEMO1234<\/strong> below/);
+  assert.match(html, /id="code-hint">Enter <strong>DEMO1234<\/strong> to continue with the demo/);
   assert.match(html, /<form class="card" id="activation-form" autocomplete="off">/);
   assert.match(html, /id="activate-tag" type="button"/);
   assert.doesNotMatch(html, /\baction="/);
@@ -77,6 +86,8 @@ test('demo notice stays above every view and activation cannot post to the live 
   assert.doesNotMatch(html, /\/found\/bykhcd4wqnuv\/claim/);
   assert.match(html, /id="finder"/);
   assert.match(html, /id="manager"/);
+  assert.match(html, /<input type="file" id="photo" name="photo" accept="image\/\*">/);
+  assert.match(html, /<img class="photo" id="finder-photo" alt="" hidden>/);
 });
 
 test('item selection hides pet fields and makes care needs optional', () => {
@@ -107,6 +118,7 @@ test('activation opens finder view and manager lost mode updates finder state in
   assert.equal(node('finder').hidden, true);
 
   node('code').value = 'DEMO-1234';
+  form.elements.photo.files = [{ type: 'image/png' }];
   node('activate-tag').handlers.click();
   assert.equal(prevented, true);
   assert.equal(node('code-error').classList.contains('hidden'), true);
@@ -115,6 +127,8 @@ test('activation opens finder view and manager lost mode updates finder state in
   assert.equal(node('manager').hidden, true);
   assert.equal(node('finder-name').textContent, 'Milo');
   assert.equal(node('finder-description').textContent, 'Tabby cat');
+  assert.equal(node('finder-photo').src, 'data:image/png;base64,ZmFrZQ==');
+  assert.equal(node('finder-photo').alt, 'Photo of Milo');
   assert.equal(node('contact-details').hidden, true);
   assert.equal(node('contact-unavailable').hidden, false);
 
@@ -136,4 +150,12 @@ test('activation opens finder view and manager lost mode updates finder state in
   assert.equal(node('lost-banner').hidden, true);
   assert.equal(node('contact-details').hidden, true);
   assert.equal(location.href, '/demo/');
+});
+
+test('finder displays the sample photo when no upload is selected', () => {
+  const { form, node } = loadDemo();
+  node('code').value = 'DEMO1234';
+  node('activate-tag').handlers.click();
+  assert.equal(node('finder-photo').src, 'https://pub-07ed0b0955a4401f9956c3ca7a33c40e.r2.dev/Demoonlylost.jpg');
+  assert.equal(node('finder-photo').alt, 'Sample photo');
 });
