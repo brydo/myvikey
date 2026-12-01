@@ -11,7 +11,7 @@ function loadDemo() {
     if (nodes[id]) return nodes[id];
     const classes = new Set(id === 'code-error' ? ['hidden'] : []);
     nodes[id] = {
-      hidden: ['finder', 'manager', 'lost-banner', 'finder-photo', 'contact-details', 'contact-unavailable'].includes(id),
+      hidden: ['finder', 'manager', 'lost-banner', 'lost-preview', 'finder-photo', 'contact-details', 'contact-unavailable'].includes(id),
       required: false, value: '', textContent: '', handlers: {},
       className: '', focused: false, scrolls: 0, src: '', alt: '', onerror: null,
       classList: {
@@ -134,9 +134,12 @@ test('activation opens finder view and manager lost mode updates finder state in
 
   node('open-manager').handlers.click();
   assert.equal(node('manager').hidden, false);
+  assert.equal(node('lost-preview').hidden, true);
   node('toggle-lost').handlers.click();
   assert.match(node('manager-status').textContent, /Lost mode is on/);
   assert.equal(node('toggle-lost').textContent, 'Mark as found');
+  assert.equal(node('lost-preview').hidden, false);
+  assert.equal(node('lost-preview').textContent, node('lost-banner').textContent);
   node('view-finder').handlers.click();
   assert.equal(node('lost-banner').hidden, false);
   assert.match(node('lost-banner').textContent, /reported LOST/);
@@ -146,10 +149,31 @@ test('activation opens finder view and manager lost mode updates finder state in
   node('open-manager').handlers.click();
   node('toggle-lost').handlers.click();
   assert.equal(node('toggle-lost').textContent, 'Mark as lost');
+  assert.equal(node('lost-preview').hidden, true);
   node('view-finder').handlers.click();
   assert.equal(node('lost-banner').hidden, true);
   assert.equal(node('contact-details').hidden, true);
   assert.equal(location.href, '/demo/');
+});
+
+test('item lost preview matches the finder alert and contact remains available when always selected', () => {
+  const { kind, revealMode, node } = loadDemo();
+  kind.value = 'item';
+  kind.handlers.change();
+  revealMode.value = 'always';
+  node('code').value = 'DEMO1234';
+  node('activate-tag').handlers.click();
+  node('open-manager').handlers.click();
+  node('toggle-lost').handlers.click();
+  assert.match(node('lost-preview').textContent, /This item has been reported LOST/);
+  assert.equal(node('lost-preview').textContent, node('lost-banner').textContent);
+  node('view-finder').handlers.click();
+  assert.equal(node('lost-banner').hidden, false);
+  node('open-manager').handlers.click();
+  node('toggle-lost').handlers.click();
+  node('view-finder').handlers.click();
+  assert.equal(node('lost-banner').hidden, true);
+  assert.equal(node('contact-details').hidden, false);
 });
 
 test('finder displays the sample photo when no upload is selected', () => {

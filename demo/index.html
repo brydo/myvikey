@@ -120,11 +120,12 @@ textarea{min-height:80px}
 <h1>Manage this demo tag</h1>
 <div class="card">
 <h2>Lost mode</h2>
-<p>Mark the tag as lost to show a clear alert to finders. Mark it found to remove the alert.</p>
+<p>Mark the tag as lost to show a clear alert to finders. Mark it found to remove the alert. On a real tag, lost mode switches off after 14 days unless renewed.</p>
 <p class="okmsg" id="manager-status" role="status">This tag is not marked lost.</p>
+<div class="banner" id="lost-preview" hidden></div>
 <button class="btn danger" id="toggle-lost" type="button">Mark as lost</button>
 </div>
-<button class="btn sec" id="view-finder" type="button">Preview finder view</button>
+<button class="btn sec" id="view-finder" type="button">See what a finder sees</button>
 </section>
 
 <script>
@@ -148,6 +149,8 @@ textarea{min-height:80px}
     var subject=tag.kind==='pet'?'pet':'item';
     $('lost-banner').textContent='This '+subject+' has been reported LOST. Please contact the owner.';
     $('lost-banner').hidden=!lost;
+    $('lost-preview').textContent=$('lost-banner').textContent;
+    $('lost-preview').hidden=!lost;
     $('finder-name').textContent=tag.name;
     $('finder-kind').textContent=tag.kind==='pet'?'Pet':'Item';
     $('finder-description').textContent=tag.description;
