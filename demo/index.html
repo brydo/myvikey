@@ -3,247 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Lost &amp; Found demo · V I Key®</title>
+<meta name="robots" content="noindex">
+<title>Activate your tag · V I Key®</title>
 <style>
-:root{color-scheme:dark;--bg:#161f21;--bg-gradient:radial-gradient(circle at top,#1f2b2e 0%,#161f21 70%);--card:#1e2a2d;--fg:#d9e2e0;--mute:#93a5a4;--line:#2f4145;--accent:#7cc4b8;--accent-hover:#93d1c7;--accent-fg:#10201f;--danger:#ff9b92;--danger-bg:#3a1512;--danger-solid:#a63d34}
+:root{color-scheme:dark;--bg:#161f21;--bg-gradient:radial-gradient(circle at top,#1f2b2e 0%,#161f21 70%);--card:#1e2a2d;--fg:#d9e2e0;--mute:#93a5a4;--line:#2f4145;--accent:#7cc4b8;--accent-hover:#93d1c7;--accent-fg:#10201f;--danger:#ff9b92;--danger-bg:#3a1512;--danger-solid:#a63d34;--ok:#7cc4b8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg-gradient);background-color:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main{max-width:520px;margin:0 auto;padding:16px}
-.tdc-logo{display:block;width:100%;max-width:140px;height:auto;margin:12px auto 16px}
 h1,h2{color:var(--accent);font-weight:500;letter-spacing:.5px;line-height:1.2}
 h1{font-size:1.5rem;margin:.4em 0}h2{font-size:1.1rem;margin:1.2em 0 .4em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 a{color:var(--accent)}
 label{display:block;font-weight:600;margin:12px 0 4px}
 .hint{color:var(--mute);font-size:.875rem;font-weight:400}
-input[type=text],input[type=tel],input[type=file],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
-input[type=file]::file-selector-button{margin-right:12px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+input[type=text],input[type=tel],select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
 textarea{min-height:80px}
 .opt{display:flex;gap:8px;align-items:center;font-weight:400;margin:6px 0}
 .opt input{width:20px;height:20px;accent-color:var(--accent)}
-.btn{display:block;width:100%;text-align:center;padding:12px 16px;margin:10px 0;border:0;border-radius:10px;background:var(--accent);color:var(--accent-fg);font:inherit;font-weight:600;cursor:pointer}
+.btn{display:block;width:100%;text-align:center;padding:12px 16px;margin:10px 0;border:0;border-radius:10px;background:var(--accent);color:var(--accent-fg);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
 .btn:not(.sec):not(.danger):hover{background:var(--accent-hover)}
 .btn.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
 .btn.danger{background:var(--danger-solid);color:#fff}
 .banner{background:var(--danger-bg);border:2px solid var(--danger);color:#ffd9d5;border-radius:12px;padding:14px 16px;font-weight:700;font-size:1.1rem}
+.err{background:var(--danger-bg);border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:10px;margin:12px 0}
+.okmsg{border:1px solid var(--ok);color:var(--ok);border-radius:8px;padding:10px;margin:12px 0}
 .mono{font-family:ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--line)}
 .small{font-size:.85rem;color:var(--mute)}
-.okmsg{border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:10px;margin:12px 0;font-weight:600}
-.step{color:var(--mute);font-size:.85rem;text-transform:uppercase;letter-spacing:1px;margin:0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .photo{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;margin:8px 0}
-[hidden]{display:none!important}
+.hidden{display:none}
 </style>
 </head>
 <body>
 <main>
-<img src="https://pub-07ed0b0955a4401f9956c3ca7a33c40e.r2.dev/transparentlogo.png" alt="VI Key Logo" class="tdc-logo">
-<p class="small"><strong>Demo only.</strong> Nothing is called, sent or saved, and your details never leave this page. Please don't enter real personal information. Refresh to reset.</p>
 
-<section id="setup">
-<p class="step">Step 1 of 4 · Owner sets up the tag</p>
 <h1>Activate your V I Key® tag</h1>
-<p>On a real tag, you scan it, enter its claim code and fill in this short form. It takes about a minute.</p>
-<form class="card" id="setup-form" autocomplete="off">
-<p class="hint"><strong>Privacy tip:</strong> On a real tag, details on the finder page can be seen by people who open it. Don't include your home address, exact location, sensitive personal information, or private details about someone else.</p>
+<p>Enter the claim code from your card and tell us what this tag is for.</p>
+
+<div class="okmsg hidden" id="demo-msg" role="status">This is a demo page — no tag will be activated.</div>
+
+<form class="card" method="post" action="/found/bykhcd4wqnuv/claim" autocomplete="off">
 <label for="code">Claim code</label>
-<p class="hint" id="code-hint">For this demo, enter <strong>DEMO1234</strong>. A real tag has its own unique claim code, supplied separately with the tag.</p>
-<input type="text" id="code" name="code" maxlength="16" autocapitalize="characters" autocomplete="off" aria-describedby="code-hint code-error" required>
-<p class="small" id="code-error" role="alert" hidden>For the demo, enter DEMO1234.</p>
-<p class="hint">All text fields are required; the photo and name visibility option are optional. Use fictional details for this demo.</p>
-<label for="name">Pet name</label>
-<input type="text" id="name" name="name" maxlength="40" placeholder="e.g. Bailey" required>
-<label class="opt"><input type="checkbox" name="hideNameUntilLost"> Hide my pet's name until I mark the tag lost</label>
-<label for="desc">Description</label>
-<input type="text" id="desc" name="desc" maxlength="120" placeholder="e.g. Golden Labrador" required>
-<label for="photo">Photo <span class="hint">(optional)</span></label>
-<input type="file" id="photo" name="photo" accept="image/*">
-<p class="hint">Use a photo of your pet or item only. Avoid photos showing people's faces, house numbers, address labels, or other identifying details. On a real tag, you add or change your photo from your private manage page after activating, and finders see a default V I Key image if you don't. In this demo, your photo stays on your device and is never uploaded. If you skip it, a sample photo is used.</p>
+<input type="text" id="code" name="code" required maxlength="16" autocapitalize="characters" autocomplete="off">
+
+<label for="kind">This tag is for a</label>
+<select id="kind" name="kind"><option value="pet" selected>Pet</option><option value="item">Item</option></select>
+
+<label for="name">Name <span class="hint">(pet name or item label, max 40)</span></label>
+<input type="text" id="name" name="name" maxlength="40" required value="">
+
+<label for="desc">Description <span class="hint">(max 120)</span></label>
+<input type="text" id="desc" name="desc" maxlength="120" required value="">
+
+<div class="pet-only">
+<label for="needs">Care needs <span class="hint">(enter "None" if applicable, max 120)</span></label>
+<input type="text" id="needs" name="needs" maxlength="120" required value="">
+
 <label for="temper">Temperament</label>
-<input type="text" id="temper" name="temper" maxlength="120" placeholder="e.g. Friendly and gentle" required>
-<label for="needs">Care needs <span class="hint">(enter "None" if applicable)</span></label>
-<input type="text" id="needs" name="needs" maxlength="120" required>
-<label for="note">Note for the finder</label>
-<textarea id="note" name="note" maxlength="200" placeholder="e.g. Thank you for helping!" required></textarea>
-<p class="hint">Keep this brief and useful. Don't include an address, exact location, sensitive information, or private details about anyone.</p>
+<select id="temper" name="temper"><option value="friendly">Friendly</option><option value="shy">Shy (approach gently)</option><option value="nervous">Nervous (may bolt)</option><option value="nochase">Do not chase (call me)</option></select>
+</div>
+
+<label for="note">Note for the finder <span class="hint">(max 200)</span></label>
+<textarea id="note" name="note" maxlength="200" required></textarea>
+
 <label for="phone">Your mobile number</label>
-<input type="tel" id="phone" name="phone" maxlength="30" placeholder="e.g. 07123 456789" required>
-<p class="hint">On a real tag, this is stored encrypted and only shown to finders after a bot check.</p>
+<input type="tel" id="phone" name="phone" maxlength="30" required autocomplete="tel" value="">
+<div class="hint">Stored encrypted. Only shown to a finder who passes a bot check.</div>
+
 <label>How can a finder contact you?</label>
-<label class="opt"><input type="checkbox" name="methods" value="Call" checked> Call</label>
-<label class="opt"><input type="checkbox" name="methods" value="WhatsApp" checked> WhatsApp</label>
-<label class="opt"><input type="checkbox" name="methods" value="Text" checked> Text</label>
-<p class="small" id="setup-error" role="alert" hidden>Choose at least one contact method.</p>
-<label class="opt"><input type="checkbox" name="detailsConfirmed" value="yes" required> I have completed and checked my information and am ready to activate my tag.</label>
+<label class="opt"><input type="checkbox" name="methods" value="call"> Call</label>
+<label class="opt"><input type="checkbox" name="methods" value="whatsapp"> WhatsApp</label>
+<label class="opt"><input type="checkbox" name="methods" value="sms"> Text message</label>
+
+<label>When can a finder contact you?</label>
+<label class="opt"><input type="radio" name="revealMode" value="always" checked> Always (recommended: a finder can reach you before you know your pet is missing)</label>
+<label class="opt"><input type="radio" name="revealMode" value="lostonly"> Only while the tag is marked lost</label>
+
+<p class="small">We store only what you enter here, to help a finder return your pet or item. No tracking, no cookies. See our <a href="https://vi-key.uk/privacy/">privacy notice</a>.</p>
 <button class="btn" type="submit">Activate tag</button>
 </form>
-</section>
 
-<section id="activated" hidden>
-<p class="step">Step 2 of 4 · Save your private manage link</p>
-<h1>Tag activated ✅</h1>
-<div class="card">
-<h2>Save your private manage link</h2>
-<p><strong>On a real tag, this is the only time it is shown.</strong> Anyone with the link can edit or delete the tag, and a lost link cannot be recovered.</p>
-<div class="mono">Example only — not a real manage link</div>
-<button class="btn sec" type="button" data-demo-share>Copy link</button>
-<button class="btn" type="button" data-demo-share>Text my private link to myself</button>
-<button class="btn" type="button" data-demo-share>Share privately with WhatsApp</button>
-<button class="btn" type="button" data-demo-share>Email my private link to myself</button>
-<p class="small">On a real tag, these options open your messaging app with the link pre-filled. Choose yourself as the recipient, check it carefully, then tap Send. On a computer, use Copy link instead.</p>
-<p class="small" id="share-status" role="status"></p>
-</div>
-<div class="card">
-<h2>Check your contact buttons</h2>
-<p class="small">On a real tag, tap each one to make sure it opens on your phone. Finders will see these buttons.</p>
-<div id="test-buttons"></div>
-<p class="small" id="test-status" role="status"></p>
-</div>
-<form id="link-confirm-form">
-<label class="opt"><input type="checkbox" name="linkSaved" required> I have saved my private manage link somewhere safe.</label>
-<button class="btn sec" type="submit">Continue to finder view</button>
-<p class="small">In the real setup, this takes you to the manage page. This demo continues to the finder view.</p>
-</form>
-</section>
-
-<section id="finder" hidden>
-<p class="step">Step 3 of 4 · What a finder sees</p>
-<div id="lost-banner" class="banner" hidden>🚨 This pet has been reported LOST. Please contact the owner.</div>
-<h1 id="f-name"></h1>
-<p id="f-learn" hidden><a href="https://www.vi-key.uk/lostandfound">Learn about V I Key®</a></p>
-<img class="photo" id="f-photo" src="" alt="">
-<p class="small" id="f-photo-note"></p>
-<div class="card">
-<p id="f-desc"></p>
-<p id="f-temper"></p>
-<p id="f-needs"></p>
-<p id="f-note" style="white-space:pre-line"></p>
-</div>
-<button class="btn" id="contact" type="button">Contact the owner</button>
-<div id="contact-result" class="card" hidden>
-<div id="f-buttons"></div>
-<p class="small">On a real tag, these open your phone's call, WhatsApp or text app, and you can include your location in the message.</p>
-</div>
-
-<div class="card">
-<p class="step">Step 4 of 4 · Lost mode</p>
-<h2>If your pet goes missing</h2>
-<p class="small">Owners switch this on from their private manage page. It shows a red alert to finders and switches off after 14 days.</p>
-<div id="lost-status" role="status" hidden>
-<p class="okmsg" id="lost-status-text"></p>
-<div class="banner" id="lost-preview" hidden>🚨 This pet has been reported LOST. Please contact the owner.</div>
-<button class="btn sec" id="see-alert" type="button" hidden>See the alert on the finder page ↑</button>
-</div>
-<button class="btn danger" id="toggle-lost" type="button">Mark as lost</button>
-</div>
-<button class="btn sec" id="restart" type="button">Back to setup</button>
-</section>
-</main>
 <script>
+(function(){var k=document.getElementById('kind'),needs=document.getElementById('needs');function f(){var pet=k.value==='pet';document.querySelectorAll('.pet-only').forEach(function(e){e.classList.toggle('hidden',!pet)});needs.required=pet}k.addEventListener('change',f);f()})();
 (function(){
-'use strict';
-var $=function(id){return document.getElementById(id)};
-var lost=false,petName='',hideNameUntilLost=false,ownPhoto=false,samplePhoto='https://pub-07ed0b0955a4401f9956c3ca7a33c40e.r2.dev/Demoonlylost.jpg';
-var sampleNote='Sample photo for this demo. On a real tag, finders see the photo you upload, or a default V I Key image if you add none.';
-function updateName(){
-  var showName=!hideNameUntilLost||lost;
-  $('f-name').textContent=showName?petName:'Hello! I’m wearing a V I Key® tag.';
-  $('f-learn').hidden=showName;
-  $('f-photo').alt=ownPhoto?(showName?'Photo of '+petName:'Photo of the pet'):'Sample photo';
-}
-// data: URLs are used because the site's CSP allows them but not blob:
-function showPhoto(src,own){
-  var img=$('f-photo');
-  img.onerror=own?function(){img.onerror=null;showPhoto(samplePhoto,false);$('f-photo-note').textContent='Your photo could not be shown (try a JPEG or PNG). '+sampleNote}:null;
-  img.src=src;
-  ownPhoto=own;
-  updateName();
-  $('f-photo-note').textContent=own?'Your photo, shown only on this device.':sampleNote;
-}
-function setLost(value,announce){
-  lost=value;
-  updateName();
-  $('lost-banner').hidden=!lost;
-  $('lost-status').hidden=!announce;
-  $('lost-preview').hidden=!lost;
-  $('see-alert').hidden=!lost;
-  $('lost-status-text').textContent=lost?'✓ Lost mode is on. Finders now see this red alert at the top of the page:':'✓ Marked as found. The red alert has been removed.';
-  $('toggle-lost').textContent=lost?'Mark as found':'Mark as lost';
-  $('toggle-lost').className=lost?'btn':'btn danger';
-}
-function show(view){
-  $('setup').hidden=view!=='setup';
-  $('activated').hidden=view!=='activated';
-  $('finder').hidden=view!=='finder';
-  window.scrollTo(0,0);
-}
-$('setup-form').querySelectorAll('input[type=text][required],input[type=tel][required],textarea[required]').forEach(function(field){
-  field.addEventListener('input',function(){this.setCustomValidity('')});
-});
-$('setup-form').addEventListener('submit',function(e){
-  e.preventDefault();
-  var form=this;
-  var blank=Array.from(form.querySelectorAll('input[type=text][required],input[type=tel][required],textarea[required]')).find(function(field){return !field.value.trim()});
-  if(blank){blank.setCustomValidity('Please enter something in this field.');blank.reportValidity();return}
-  var code=form.elements.code.value.replace(/[\s-]/g,'').toUpperCase();
-  $('code-error').hidden=code==='DEMO1234';
-  if(code!=='DEMO1234'){$('code').focus();return}
-  var methods=Array.from(form.querySelectorAll('[name=methods]:checked'),function(el){return el.value});
-  $('setup-error').hidden=methods.length>0;
-  if(!methods.length)return;
-  if(!form.elements.detailsConfirmed.checked){form.elements.detailsConfirmed.reportValidity();return}
-  petName=form.elements.name.value.trim();
-  hideNameUntilLost=form.elements.hideNameUntilLost.checked;
-  var file=form.elements.photo.files[0];
-  showPhoto(samplePhoto,false);
-  if(file&&file.type.indexOf('image/')===0){
-    var reader=new FileReader();
-    reader.onload=function(){showPhoto(reader.result,true)};
-    reader.readAsDataURL(file);
-  }
-  $('f-desc').textContent=form.elements.desc.value.trim();$('f-desc').hidden=!form.elements.desc.value.trim();
-  [['temper','Temperament: '],['needs','Care needs: ']].forEach(function(f){
-    var v=form.elements[f[0]].value.trim(),el=$('f-'+f[0]);
-    el.replaceChildren();
-    if(v){var b=document.createElement('strong');b.textContent=f[1];el.append(b,v)}
-    el.hidden=!v;
+  var form=document.querySelector('form.card'),msg=document.getElementById('demo-msg');
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    msg.classList.remove('hidden');
+    msg.scrollIntoView({block:'center'});
   });
-  var note=form.elements.note.value.trim();
-  $('f-note').replaceChildren();
-  if(note){var nb=document.createElement('strong');nb.textContent='Message from the owner:';$('f-note').append(nb,'\n'+note)}
-  $('f-note').hidden=!note;
-  $('f-buttons').replaceChildren();
-  $('test-buttons').replaceChildren();
-  methods.forEach(function(label){
-    var button=document.createElement('button');
-    button.type='button';button.className='btn';button.textContent=label;
-    button.addEventListener('click',function(){button.textContent=label+' — demo only, nothing sent'});
-    $('f-buttons').appendChild(button);
-    var testButton=document.createElement('button');
-    testButton.type='button';testButton.className='btn';testButton.textContent=label;
-    testButton.addEventListener('click',function(){$('test-status').textContent='Demo only: no app opened and nothing sent.'});
-    $('test-buttons').appendChild(testButton);
-  });
-  $('contact').hidden=false;$('contact-result').hidden=true;
-  $('share-status').textContent='';$('test-status').textContent='';
-  $('link-confirm-form').elements.linkSaved.checked=false;
-  setLost(false);
-  show('activated');
-});
-document.querySelectorAll('[data-demo-share]').forEach(function(button){
-  button.addEventListener('click',function(){$('share-status').textContent='Demo only: no link copied or sent.'});
-});
-$('link-confirm-form').addEventListener('submit',function(e){
-  e.preventDefault();
-  if(!this.elements.linkSaved.checked){this.elements.linkSaved.reportValidity();return}
-  show('finder');
-});
-$('contact').addEventListener('click',function(){this.hidden=true;$('contact-result').hidden=false});
-$('toggle-lost').addEventListener('click',function(){setLost(!lost,true)});
-$('see-alert').addEventListener('click',function(){$('lost-banner').scrollIntoView({behavior:'smooth',block:'center'})});
-$('restart').addEventListener('click',function(){show('setup')});
 })();
 </script>
+
+</main>
 </body>
 </html>
