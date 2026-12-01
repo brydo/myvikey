@@ -11,7 +11,7 @@ function loadDemo() {
     if (nodes[id]) return nodes[id];
     const classes = new Set(id === 'code-error' ? ['hidden'] : []);
     nodes[id] = {
-      hidden: ['finder', 'manager', 'lost-banner', 'lost-preview', 'finder-photo', 'finder-learn', 'manager-name-setting', 'contact-details', 'contact-unavailable'].includes(id),
+      hidden: ['finder', 'manager', 'save-link', 'lost-banner', 'lost-preview', 'finder-photo', 'finder-learn', 'manager-name-setting', 'contact-details', 'contact-unavailable'].includes(id),
       required: false, checked: false, value: '', textContent: '', handlers: {},
       className: '', focused: false, scrolls: 0, src: '', alt: '', onerror: null,
       classList: {
@@ -33,6 +33,8 @@ function loadDemo() {
   }
 
   const form = node('activation-form');
+  const linkForm = node('link-confirm-form');
+  linkForm.elements = { linkSaved: { checked: false, reportValidity() { this.reported = true; } } };
   const kind = node('kind');
   kind.value = 'pet';
   const methods = [{ value: 'call', checked: true }, { value: 'sms', checked: false }];
@@ -57,9 +59,10 @@ function loadDemo() {
   form.querySelector = selector => selector === '[name="revealMode"]:checked' ? revealMode : null;
 
   const petOnly = node('pet-only');
+  const shareButtons = Array.from({ length: 4 }, (_, i) => node(`share-${i}`));
   const document = {
     getElementById: node,
-    querySelectorAll: selector => selector === '.pet-only' ? [petOnly] : []
+    querySelectorAll: selector => selector === '.pet-only' ? [petOnly] : selector === '[data-demo-share]' ? shareButtons : []
   };
   const location = { href: '/demo/' };
   function FileReader() {
@@ -70,7 +73,7 @@ function loadDemo() {
   }
   runInNewContext(script, { document, window: { location, scrollTo() {} }, FileReader });
 
-  return { html, form, kind, methods, revealMode, petOnly, location, node };
+  return { html, form, linkForm, shareButtons, kind, methods, revealMode, petOnly, location, node };
 }
 
 test('demo notice stays above every view and activation cannot post to the live tag route', () => {
@@ -86,6 +89,9 @@ test('demo notice stays above every view and activation cannot post to the live 
   assert.doesNotMatch(html, /\/found\/bykhcd4wqnuv\/claim/);
   assert.match(html, /id="finder"/);
   assert.match(html, /id="manager"/);
+  assert.match(html, /id="save-link"/);
+  assert.match(html, /Demo only — no manager link was created/);
+  assert.match(html, /name="linkSaved" required/);
   assert.match(html, /<input type="file" id="photo" name="photo" accept="image\/\*">/);
   assert.match(html, /<img class="photo" id="finder-photo" alt="" hidden>/);
 });
@@ -107,8 +113,8 @@ test('item selection hides pet fields and makes care needs optional', () => {
   assert.equal(petOnly.classList.contains('hidden'), false);
 });
 
-test('activation opens finder view and manager lost mode updates finder state in place', () => {
-  const { form, location, node } = loadDemo();
+test('activation requires acknowledging the private manager link before entering finder view', () => {
+  const { form, linkForm, shareButtons, location, node } = loadDemo();
   let prevented = false;
 
   node('code').value = 'WRONG';
@@ -123,8 +129,18 @@ test('activation opens finder view and manager lost mode updates finder state in
   assert.equal(prevented, true);
   assert.equal(node('code-error').classList.contains('hidden'), true);
   assert.equal(node('setup').hidden, true);
-  assert.equal(node('finder').hidden, false);
+  assert.equal(node('save-link').hidden, false);
+  assert.equal(node('finder').hidden, true);
   assert.equal(node('manager').hidden, true);
+  for (const button of shareButtons) button.handlers.click();
+  assert.match(node('share-status').textContent, /no manager link was copied or sent/);
+  linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
+  assert.equal(linkForm.elements.linkSaved.reported, true);
+  assert.equal(node('save-link').hidden, false);
+  linkForm.elements.linkSaved.checked = true;
+  linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
+  assert.equal(node('save-link').hidden, true);
+  assert.equal(node('finder').hidden, false);
   assert.equal(node('finder-name').textContent, 'Milo');
   assert.equal(node('finder-description').textContent, 'Tabby cat');
   assert.equal(node('finder-photo').src, 'data:image/png;base64,ZmFrZQ==');
@@ -157,12 +173,14 @@ test('activation opens finder view and manager lost mode updates finder state in
 });
 
 test('item lost preview matches the finder alert and contact remains available when always selected', () => {
-  const { kind, revealMode, node } = loadDemo();
+  const { kind, linkForm, revealMode, node } = loadDemo();
   kind.value = 'item';
   kind.handlers.change();
   revealMode.value = 'always';
   node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
+  linkForm.elements.linkSaved.checked = true;
+  linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
   node('open-manager').handlers.click();
   node('toggle-lost').handlers.click();
   assert.match(node('lost-preview').textContent, /This item has been reported LOST/);
@@ -177,19 +195,23 @@ test('item lost preview matches the finder alert and contact remains available w
 });
 
 test('finder displays the sample photo when no upload is selected', () => {
-  const { form, node } = loadDemo();
+  const { form, linkForm, node } = loadDemo();
   node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
+  linkForm.elements.linkSaved.checked = true;
+  linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
   assert.equal(node('finder-photo').src, 'https://pub-07ed0b0955a4401f9956c3ca7a33c40e.r2.dev/Demoonlylost.jpg');
   assert.equal(node('finder-photo').alt, 'Sample photo');
 });
 
 test('pet name choice follows activation, lost mode and manager changes', () => {
-  const { form, node } = loadDemo();
+  const { form, linkForm, node } = loadDemo();
   node('code').value = 'DEMO1234';
   form.elements.hideNameUntilLost.checked = true;
   form.elements.photo.files = [{ type: 'image/png' }];
   node('activate-tag').handlers.click();
+  linkForm.elements.linkSaved.checked = true;
+  linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
   assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® tag.');
   assert.equal(node('finder-photo').alt, 'Photo of the pet');
   assert.equal(node('finder-learn').hidden, false);
@@ -215,12 +237,14 @@ test('pet name choice follows activation, lost mode and manager changes', () => 
 });
 
 test('name hiding applies only to pets', () => {
-  const { form, kind, node } = loadDemo();
+  const { form, kind, linkForm, node } = loadDemo();
   kind.value = 'item';
   kind.handlers.change();
   form.elements.hideNameUntilLost.checked = true;
   node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
+  linkForm.elements.linkSaved.checked = true;
+  linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
   assert.equal(node('finder-name').textContent, 'Milo');
   assert.equal(node('finder-learn').hidden, true);
   assert.equal(node('manager-name-setting').hidden, true);

@@ -93,6 +93,27 @@ textarea{min-height:80px}
 </form>
 </section>
 
+<section id="save-link" hidden>
+<p class="small">Step 2 · Save your private manage link</p>
+<h1>Keep your manager link safe</h1>
+<div class="card">
+<p><strong>On a real tag, this private link is the key to managing it.</strong> Anyone with the link can edit or delete the tag, and it is only shown once after activation. Save it somewhere secure.</p>
+<p class="small">This demo does not create a real tag or manager link. The buttons below are examples only.</p>
+<div class="mono">Demo only — no manager link was created</div>
+<button class="btn sec" type="button" data-demo-share>Copy link</button>
+<button class="btn" type="button" data-demo-share>Text my private link to myself</button>
+<button class="btn" type="button" data-demo-share>Share privately with WhatsApp</button>
+<button class="btn" type="button" data-demo-share>Email my private link to myself</button>
+<p class="small">On a real tag, these options open your messaging app with the private link pre-filled. Choose yourself as the recipient, check it carefully, then send. On a computer, use Copy link instead.</p>
+<p class="small" id="share-status" role="status"></p>
+</div>
+<form id="link-confirm-form">
+<label class="opt"><input type="checkbox" name="linkSaved" required> I have saved my private manage link somewhere safe.</label>
+<button class="btn" type="submit">Continue to finder view</button>
+<p class="small">For this demo, check the box to continue. No real link is being saved.</p>
+</form>
+</section>
+
 <section id="finder" hidden>
 <p class="small">Finder view · This is what someone scanning the tag sees</p>
 <div class="banner" id="lost-banner" hidden>This pet has been reported LOST. Please contact the owner.</div>
@@ -145,6 +166,7 @@ textarea{min-height:80px}
   function showName(){return tag.kind!=='pet'||!tag.hideNameUntilLost||lost}
   function show(view){
     $('setup').hidden=view!=='setup';
+    $('save-link').hidden=view!=='save-link';
     $('finder').hidden=view!=='finder';
     $('manager').hidden=view!=='manager';
     window.scrollTo(0,0);
@@ -243,10 +265,25 @@ textarea{min-height:80px}
         reader.readAsDataURL(file);
       }
     }
-    show('finder');
+    $('link-confirm-form').elements.linkSaved.checked=false;
+    $('share-status').textContent='';
+    show('save-link');
   }
   form.addEventListener('submit',activate);
   $('activate-tag').addEventListener('click',function(){activate()});
+  document.querySelectorAll('[data-demo-share]').forEach(function(button){
+    button.addEventListener('click',function(){
+      $('share-status').textContent='Demo only: no manager link was copied or sent.';
+    });
+  });
+  $('link-confirm-form').addEventListener('submit',function(e){
+    e.preventDefault();
+    if(!this.elements.linkSaved.checked){
+      this.elements.linkSaved.reportValidity();
+      return;
+    }
+    show('finder');
+  });
   $('open-manager').addEventListener('click',function(){show('manager')});
   $('view-finder').addEventListener('click',function(){updateFinder();show('finder')});
   $('manager-hide-name').addEventListener('change',function(){
