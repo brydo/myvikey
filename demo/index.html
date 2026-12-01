@@ -85,8 +85,8 @@ textarea{min-height:80px}
 <label class="opt"><input type="checkbox" name="methods" value="sms"> Text message</label>
 
 <label>When can a finder contact you?</label>
-<label class="opt"><input type="radio" name="revealMode" value="always" checked> Always (recommended: a finder can reach you before you know your pet is missing)</label>
-<label class="opt"><input type="radio" name="revealMode" value="lostonly"> Only while the tag is marked lost</label>
+<label class="opt"><input type="radio" name="revealMode" value="always"> Always (recommended: a finder can reach you before you know your pet is missing)</label>
+<label class="opt"><input type="radio" name="revealMode" value="lostonly" checked> Only while the tag is marked lost</label>
 
 <p class="small">On a real tag, the service stores only what you enter here to help a finder return your pet or item. No tracking, no cookies. See the <a href="https://vi-key.uk/privacy/">privacy notice</a>.</p>
 <button class="btn" id="activate-tag" type="button">Activate tag</button>
@@ -131,9 +131,16 @@ textarea{min-height:80px}
 <div class="card">
 <h2>Contact the owner</h2>
 <p id="contact-unavailable" class="small" hidden>The owner only shows contact details while this tag is marked lost.</p>
+<button class="btn" id="contact-owner" type="button" hidden>Contact the owner</button>
 <div id="contact-details" hidden>
-<p id="finder-phone"></p>
-<p id="finder-methods"></p>
+<p class="small">Demo only: on a real tag, a bot check comes before the contact buttons.</p>
+<button class="btn" id="contact-call" type="button" hidden>Call</button>
+<button class="btn" id="contact-whatsapp" type="button" hidden>WhatsApp</button>
+<button class="btn" id="contact-sms" type="button" hidden>Text</button>
+<p class="small" id="no-methods" hidden>No contact methods selected for this demo.</p>
+<label class="opt"><input type="checkbox" id="include-location"> Include my location in the message</label>
+<p class="small">Demo only: no location is requested or sent. On a real tag, location can be included in text and WhatsApp messages with your permission, but not calls.</p>
+<p class="small" id="contact-status" role="status"></p>
 </div>
 </div>
 <button class="btn sec" id="open-manager" type="button">Open owner manager</button>
@@ -194,10 +201,15 @@ textarea{min-height:80px}
     $('finder-note').textContent=tag.note;
     $('finder-note').hidden=!tag.note;
     var canContact=tag.revealMode==='always'||lost;
-    $('contact-details').hidden=!canContact;
+    $('contact-owner').hidden=!canContact;
+    $('contact-details').hidden=true;
     $('contact-unavailable').hidden=canContact;
-    $('finder-phone').textContent='Mobile: '+tag.phone;
-    $('finder-methods').textContent='Contact by: '+(tag.methods.length?tag.methods.join(', '):'not specified');
+    $('include-location').checked=false;
+    $('contact-status').textContent='';
+    ['call','whatsapp','sms'].forEach(function(method){
+      $('contact-'+method).hidden=tag.methods.indexOf(method)===-1;
+    });
+    $('no-methods').hidden=tag.methods.length>0;
   }
   function showSamplePhoto(note){
     var image=$('finder-photo');
@@ -238,7 +250,6 @@ textarea{min-height:80px}
       needs:form.elements.needs.value.trim(),
       temper:form.elements.temper.value.trim(),
       note:form.elements.note.value.trim(),
-      phone:form.elements.phone.value.trim(),
       hideNameUntilLost:kind.value==='pet'&&form.elements.hideNameUntilLost.checked,
       methods:Array.from(form.querySelectorAll('[name="methods"]:checked'),function(input){return input.value}),
       revealMode:form.querySelector('[name="revealMode"]:checked').value
@@ -286,6 +297,18 @@ textarea{min-height:80px}
   });
   $('open-manager').addEventListener('click',function(){show('manager')});
   $('view-finder').addEventListener('click',function(){updateFinder();show('finder')});
+  $('contact-owner').addEventListener('click',function(){
+    this.hidden=true;
+    $('contact-details').hidden=false;
+  });
+  $('include-location').addEventListener('change',function(){
+    $('contact-status').textContent=this.checked?'Demo only: location would be included in text or WhatsApp messages; no location was requested.':'';
+  });
+  ['call','whatsapp','sms'].forEach(function(method){
+    $('contact-'+method).addEventListener('click',function(){
+      $('contact-status').textContent='Demo only: no call or message was sent.';
+    });
+  });
   $('manager-hide-name').addEventListener('change',function(){
     tag.hideNameUntilLost=this.checked;
     updateFinder();

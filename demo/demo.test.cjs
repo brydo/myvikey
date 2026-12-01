@@ -11,7 +11,7 @@ function loadDemo() {
     if (nodes[id]) return nodes[id];
     const classes = new Set(id === 'code-error' ? ['hidden'] : []);
     nodes[id] = {
-      hidden: ['finder', 'manager', 'save-link', 'lost-banner', 'lost-preview', 'finder-photo', 'finder-learn', 'manager-name-setting', 'contact-details', 'contact-unavailable'].includes(id),
+      hidden: ['finder', 'manager', 'save-link', 'lost-banner', 'lost-preview', 'finder-photo', 'finder-learn', 'manager-name-setting', 'contact-details', 'contact-owner', 'contact-call', 'contact-whatsapp', 'contact-sms', 'no-methods', 'contact-unavailable'].includes(id),
       required: false, checked: false, value: '', textContent: '', handlers: {},
       className: '', focused: false, scrolls: 0, src: '', alt: '', onerror: null,
       classList: {
@@ -94,6 +94,8 @@ test('demo notice stays above every view and activation cannot post to the live 
   assert.match(html, /name="linkSaved" required/);
   assert.match(html, /<input type="file" id="photo" name="photo" accept="image\/\*">/);
   assert.match(html, /<img class="photo" id="finder-photo" alt="" hidden>/);
+  assert.match(html, /name="revealMode" value="lostonly" checked/);
+  assert.doesNotMatch(html, /name="revealMode" value="always" checked/);
 });
 
 test('item selection hides pet fields and makes care needs optional', () => {
@@ -159,8 +161,18 @@ test('activation requires acknowledging the private manager link before entering
   node('view-finder').handlers.click();
   assert.equal(node('lost-banner').hidden, false);
   assert.match(node('lost-banner').textContent, /reported LOST/);
+  assert.equal(node('contact-owner').hidden, false);
+  assert.equal(node('contact-details').hidden, true);
+  node('contact-owner').handlers.click.call(node('contact-owner'));
   assert.equal(node('contact-details').hidden, false);
-  assert.equal(node('finder-methods').textContent, 'Contact by: call');
+  assert.equal(node('contact-call').hidden, false);
+  assert.equal(node('contact-sms').hidden, true);
+  assert.doesNotMatch(node('contact-details').textContent, /07123456789/);
+  node('include-location').checked = true;
+  node('include-location').handlers.change.call(node('include-location'));
+  assert.match(node('contact-status').textContent, /no location was requested/);
+  node('contact-call').handlers.click();
+  assert.match(node('contact-status').textContent, /no call or message was sent/);
 
   node('open-manager').handlers.click();
   node('toggle-lost').handlers.click();
@@ -169,6 +181,7 @@ test('activation requires acknowledging the private manager link before entering
   node('view-finder').handlers.click();
   assert.equal(node('lost-banner').hidden, true);
   assert.equal(node('contact-details').hidden, true);
+  assert.equal(node('contact-owner').hidden, true);
   assert.equal(location.href, '/demo/');
 });
 
@@ -191,7 +204,8 @@ test('item lost preview matches the finder alert and contact remains available w
   node('toggle-lost').handlers.click();
   node('view-finder').handlers.click();
   assert.equal(node('lost-banner').hidden, true);
-  assert.equal(node('contact-details').hidden, false);
+  assert.equal(node('contact-owner').hidden, false);
+  assert.equal(node('contact-details').hidden, true);
 });
 
 test('finder displays the sample photo when no upload is selected', () => {
