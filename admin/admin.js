@@ -36,6 +36,7 @@
         form.hidden = signedIn;
         sections.hidden = !signedIn;
         if (signedIn) info.textContent = 'Signed in until ' + new Date(expiresAt).toLocaleTimeString() + '.';
+        document.dispatchEvent(new CustomEvent('admin-session-change', { detail: { signedIn: signedIn } }));
     }
 
     form.addEventListener('submit', async function (event) {

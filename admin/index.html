@@ -23,6 +23,19 @@
         #logout { background: transparent; border: 1px solid #2A3140; color: #9AA4B2; margin-top: 6px; }
         #msg { color: #E35D6A; min-height: 1.2em; margin-top: 10px; font-size: 0.9rem; }
         #info { color: #9AA4B2; font-size: 0.85rem; margin-bottom: 14px; }
+        .menu-settings { border-top: 1px solid #2A3140; margin-top: 18px; padding-top: 18px; }
+        .menu-settings h2 { font-size: 1.1rem; margin-bottom: 10px; }
+        .menu-settings p { color: #9AA4B2; font-size: .85rem; margin-bottom: 12px; }
+        .colour-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .colour-grid label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .85rem; }
+        .colour-grid input { width: 48px; height: 36px; padding: 2px; margin: 0; flex-shrink: 0; }
+        .menu-settings input[type="file"] { margin-top: 6px; }
+        .menu-settings input[type="checkbox"] { width: auto; margin: 0 6px 12px 0; }
+        .menu-settings button { margin-bottom: 10px; }
+        .menu-settings .secondary { background: #1C2230; border: 1px solid #2A3140; }
+        #menuLogoPreview { display: block; max-width: 140px; max-height: 100px; object-fit: contain; margin: 0 auto 12px; }
+        #menuLogoPreview[hidden] { display: none; }
+        #menuStatus { min-height: 1.2em; color: #E6EAF2; }
     </style>
 </head>
 <body>
@@ -42,10 +55,37 @@
                 <a href="/xmasletters/admin.html">Xmas letters</a>
                 <a href="/stock-admin/">Tag stock</a>
             </nav>
+            <section class="menu-settings" aria-labelledby="menuSettingsTitle">
+                <h2 id="menuSettingsTitle">Your Menu appearance</h2>
+                <p>These settings are visible to everyone viewing the menu. <a href="/yourmenu/" target="_blank" rel="noopener">Open menu</a></p>
+                <form id="menuSettings">
+                    <div class="colour-grid">
+                        <label>Background <input type="color" name="background"></label>
+                        <label>Dropdown <input type="color" name="card"></label>
+                        <label>Dropdown hover <input type="color" name="hover"></label>
+                        <label>Menu panel <input type="color" name="panel"></label>
+                        <label>Text <input type="color" name="text"></label>
+                        <label>Muted text <input type="color" name="muted"></label>
+                        <label>Borders <input type="color" name="border"></label>
+                        <label>Accent <input type="color" name="accent"></label>
+                        <label>Prices and phone <input type="color" name="price"></label>
+                        <label>Footer <input type="color" name="footer"></label>
+                    </div>
+                    <img id="menuLogoPreview" alt="Current menu logo" hidden>
+                    <label for="menuLogo">Shop logo (optional)</label>
+                    <input id="menuLogo" type="file" accept="image/png,image/jpeg,image/webp">
+                    <label><input id="removeMenuLogo" type="checkbox"> Remove current logo</label>
+                    <p>Choose a PNG, JPEG or WebP image. It will be resized and centred above the menu.</p>
+                    <button id="saveMenuSettings" type="submit" disabled>Save menu appearance</button>
+                    <button id="resetMenuSettings" class="secondary" type="button" disabled>Restore default appearance</button>
+                    <p id="menuStatus" role="status" aria-live="polite"></p>
+                </form>
+            </section>
             <button id="logout" type="button">Sign out of all sections</button>
         </section>
         <p id="msg" role="alert"></p>
     </main>
     <script src="/admin/admin.js"></script>
+    <script src="/admin/menu-settings.js"></script>
 </body>
 </html>

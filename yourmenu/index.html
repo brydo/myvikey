@@ -14,6 +14,9 @@
       --text-sub: #b3b3b3;
       --accent-color: #e50914;
       --price-color: #ffb703;
+      --hover-bg: #2a2a2a;
+      --panel-bg: #181818;
+      --footer-bg: #121a1c;
     }
 
     *, *::before, *::after {
@@ -36,6 +39,16 @@
       letter-spacing: 2px;
       margin: 0 0 12px;
     }
+
+    .shop-logo {
+      display: block;
+      width: 100%;
+      max-width: 140px;
+      height: auto;
+      margin: 12px auto 16px;
+    }
+
+    .shop-logo[hidden] { display: none; }
 
     .menu-header {
       text-align: center;
@@ -94,7 +107,7 @@
     }
 
     .accordion:hover, .accordion.active {
-      background-color: #2a2a2a;
+      background-color: var(--hover-bg);
       border-color: var(--accent-color);
     }
 
@@ -110,7 +123,7 @@
 
     .panel {
       padding: 0 20px;
-      background-color: #181818;
+      background-color: var(--panel-bg);
       max-height: 0;
       overflow: hidden;
       transition: max-height 0.3s ease-out;
@@ -125,7 +138,7 @@
       justify-content: space-between;
       align-items: flex-start;
       padding: 12px 0;
-      border-bottom: 1px solid #282828;
+      border-bottom: 1px solid var(--border-color);
     }
 
     .menu-item:last-child {
@@ -140,7 +153,7 @@
       font-size: 15px;
       font-weight: 600;
       display: block;
-      color: #fff;
+      color: var(--text-main);
     }
 
     .item-desc {
@@ -164,7 +177,7 @@
       left: 0;
       width: 100%;
       box-sizing: border-box;
-      background-color: #121a1c;
+      background-color: var(--footer-bg);
       border-top: 1px solid var(--border-color);
       padding: 15px 20px calc(15px + env(safe-area-inset-bottom));
       display: flex;
@@ -211,7 +224,7 @@
     .footer-btn .tiktok-icon {
       width: 1em;
       height: 1em;
-      fill: #d9e2e0;
+      fill: var(--text-main);
       display: inline-block;
       vertical-align: middle;
     }
@@ -241,7 +254,9 @@
 <body>
 
   <div class="menu-header">
+    <img id="shopLogo" class="shop-logo" alt="Shop logo" hidden>
     <div class="brand-logo">YOUR LOGO AND OR SLOGAN HERE</div>
+    <p id="appearanceStatus" role="status" hidden></p>
 
     <h1>Your Menu</h1>
     <p>food description here</p>
@@ -908,6 +923,7 @@
     });
   </script>
 
+<script src="/yourmenu/appearance.js"></script>
 </body>
 </html>
 

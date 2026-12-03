@@ -52,6 +52,11 @@ Placeholders: `your_memorial_passwords_id`, `your_pet_passwords_id`, `your_memor
 
 If you deploy through the Cloudflare dashboard, instead add the same 8 bindings under **Pages project → Settings → Functions → KV namespace bindings** (the variable names must match exactly).
 
+The Your Menu appearance editor in `/admin/` stores its public colours and optional
+logo in `CARD_PASSWORDS` under `yourmenu:appearance`; no additional binding is needed.
+Only a signed-in admin can change it. Changes may take time to propagate through
+Cloudflare KV. Restoring defaults also removes the saved logo.
+
 ## 4. Deploy
 
 ```sh
