@@ -357,6 +357,8 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
     var musicOptions = document.getElementById('musicOptions');
     var audioFiles = document.getElementById('audioFiles');
     var audioFilesStatus = document.getElementById('audioFilesStatus');
+    var audioSearch = document.getElementById('audioSearch');
+    var audioSearchStatus = document.getElementById('audioSearchStatus');
     var audioOptions = [];
     var audioListLoaded = false;
     var audioListVersion = 0;
@@ -369,8 +371,14 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
             item.textContent = label;
             audioFiles.appendChild(item);
         }
+        var words = audioSearch.value.toLowerCase().split(/\s+/).filter(Boolean);
+        var matches = audioOptions.filter(function (item) {
+            var key = item.key.toLowerCase();
+            return item.url === current || words.every(function (word) { return key.indexOf(word) >= 0; });
+        });
+        audioSearchStatus.textContent = words.length ? (matches.length ? matches.length + ' match(es).' : 'No matching files.') : '';
         option('', 'No music');
-        audioOptions.forEach(function (item) { option(item.url, item.key); });
+        matches.forEach(function (item) { option(item.url, item.key); });
         if (current && !audioOptions.some(function (item) { return item.url === current; })) {
             option(current, 'Current music link (not in this list)');
         }
@@ -410,6 +418,7 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
     document.getElementById('refreshAudioFiles').addEventListener('click', loadAudioFiles);
     audioFiles.addEventListener('change', function () { editor.elements.audioUrl.value = audioFiles.value; });
     editor.elements.audioUrl.addEventListener('input', renderAudioFiles);
+    audioSearch.addEventListener('input', renderAudioFiles);
     document.getElementById('removeAudio').addEventListener('click', function () {
         editor.elements.audioUrl.value = '';
         renderAudioFiles();
@@ -1198,6 +1207,8 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
         audioListLoaded = false;
         audioOptions = [];
         audioFilesStatus.textContent = '';
+        audioSearch.value = '';
+        audioSearchStatus.textContent = '';
         imageListVersion++;
         imageListLoaded = false;
         imageOptions = [];

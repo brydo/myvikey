@@ -99,6 +99,9 @@
                 <button type="button" class="rsvp-btn" data-refresh-images>Refresh image list</button>
                 <details class="admin-options" id="musicOptions">
                     <summary>Music for this invitation (optional)</summary>
+                    <label for="audioSearch">Search audio files</label>
+                    <input id="audioSearch" type="search" maxlength="100" autocomplete="off" placeholder="Type part of a title, e.g. fairy" aria-describedby="audioSearchStatus">
+                    <p id="audioSearchStatus" role="status" aria-live="polite"></p>
                     <label for="audioFiles">Choose an audio file from R2</label>
                     <select id="audioFiles" aria-describedby="audioFilesStatus">
                         <option value="">Open this section to load audio files</option>
