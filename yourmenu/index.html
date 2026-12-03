@@ -29,17 +29,12 @@
       padding: 0 15px calc(72px + env(safe-area-inset-bottom));
     }
 
-    .brand-logo-container {
-      display: flex;
-      justify-content: center;
-      width: 100%;
-    }
-
-    .brand-logo-svg {
-      display: block;
-      width: min(100%, 360px);
-      height: auto;
-      margin: 0 auto 12px;
+    .brand-logo {
+      font-family: 'Arial Black', 'Impact', sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin: 0 0 12px;
     }
 
     .menu-header {
@@ -246,21 +241,7 @@
 <body>
 
   <div class="menu-header">
-    <!-- TOP DEAD CENTRE SVG LOGO -->
-    <div class="brand-logo-container">
-      <svg class="brand-logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320">
-        <defs>
-          <style>
-            .brand-white { fill: #ffffff; }
-            .font-sub { font-family: 'Arial Black', 'Impact', sans-serif; font-weight: 900; letter-spacing: 7px; }
-          </style>
-        </defs>
-
-      
-          <!-- Subtitle: "YOUR SLOGOAN HERE" -->
-          <text class="brand-white font-sub" x="300" y="88" font-size="115" text-anchor="middle">YOUR LOGO AND OR SLOGAN HERE </text>
-      </svg>
-    </div>
+    <div class="brand-logo">YOUR LOGO AND OR SLOGAN HERE</div>
 
     <h1>Your Menu</h1>
     <p>food description here</p>
