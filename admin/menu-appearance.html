@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Your Menu appearance · V I Key®</title>
+    <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+    <main class="panel">
+        <h1>Your Menu appearance</h1>
+        <form id="loginForm">
+            <input id="password" type="password" placeholder="Admin password" autocomplete="current-password" required autofocus>
+            <button type="submit">Sign in</button>
+        </form>
+        <section id="sections" hidden>
+            <p id="info"></p>
+            <nav class="links"><a href="/admin/">Back to admin</a></nav>
+            <section class="menu-settings">
+                <p>These settings are visible to everyone viewing the menu. <a href="/yourmenu/" target="_blank" rel="noopener">Open menu</a></p>
+                <form id="menuSettings">
+                    <div class="colour-grid">
+                        <label>Background <input type="color" name="background"></label>
+                        <label>Dropdown <input type="color" name="card"></label>
+                        <label>Dropdown hover <input type="color" name="hover"></label>
+                        <label>Menu panel <input type="color" name="panel"></label>
+                        <label>Text <input type="color" name="text"></label>
+                        <label>Muted text <input type="color" name="muted"></label>
+                        <label>Borders <input type="color" name="border"></label>
+                        <label>Accent <input type="color" name="accent"></label>
+                        <label>Prices and phone <input type="color" name="price"></label>
+                        <label>Footer <input type="color" name="footer"></label>
+                    </div>
+                    <img id="menuLogoPreview" alt="Current menu logo" hidden>
+                    <label for="menuLogo">Shop logo (optional)</label>
+                    <input id="menuLogo" type="file" accept="image/png,image/jpeg,image/webp">
+                    <label><input id="removeMenuLogo" type="checkbox"> Remove current logo</label>
+                    <p>Choose a PNG, JPEG or WebP image. It will be resized and centred above the menu.</p>
+                    <button id="saveMenuSettings" type="submit" disabled>Save menu appearance</button>
+                    <button id="resetMenuSettings" class="secondary" type="button" disabled>Restore default appearance</button>
+                    <p id="menuStatus" role="status" aria-live="polite"></p>
+                </form>
+            </section>
+            <button id="logout" type="button">Sign out of all sections</button>
+        </section>
+        <p id="msg" role="alert"></p>
+    </main>
+    <script src="/admin/admin.js"></script>
+    <script src="/admin/menu-settings.js"></script>
+</body>
+</html>
