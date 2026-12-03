@@ -32,8 +32,9 @@
             ['Event', response.event, 'eventLabel'],
             ['Attending', attendingText(response.attending), 'attendingLabel'],
             ['Guests', response.guests, 'guestsLabel'],
+            ['Menu', menuText(response.menu), 'receiptMenuLabel'],
             ['Notes', response.notes || '—', 'receiptNotesLabel']
-        ].forEach(function (field) {
+        ].filter(function (field) { return field[2] !== 'receiptMenuLabel' || field[1]; }).forEach(function (field) {
             var label = document.createElement('dt');
             copyNode(label, response.eventType, field[2], field[0]);
             var value = document.createElement('dd');
@@ -49,11 +50,16 @@
         if (window.RSVPThemes) window.RSVPThemes.apply(card, response.eventType);
     }
 
+    function menuText(menu) {
+        return (menu || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; ');
+    }
+
     function channels(response, organiser) {
         organiser = organiser || {};
         var message = 'RSVP\nName: ' + response.name + '\nEvent: ' + response.event +
             '\nAttending: ' + attendingText(response.attending) +
-            '\nGuests (additional): ' + response.guests + '\nNotes: ' + (response.notes || '—');
+            '\nGuests (additional): ' + response.guests +
+            (menuText(response.menu) ? '\nMenu: ' + menuText(response.menu) : '') + '\nNotes: ' + (response.notes || '—');
         var links = [];
         if (typeof organiser.whatsapp === 'string' && /^\+[1-9]\d{7,14}$/.test(organiser.whatsapp)) {
             links.push({ label: copy(response.eventType, 'whatsappLabel', 'Send via WhatsApp'), copyKey: 'whatsappLabel', href: 'https://wa.me/' +

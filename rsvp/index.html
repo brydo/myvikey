@@ -226,6 +226,11 @@
                 <input id="guests" name="guests" type="number" min="0" max="100" step="1" value="0" aria-describedby="guestsHint" required>
                 <small id="guestsHint" data-copy="guestsHint">Indicate the total number of accompanying guests.</small>
                 
+                <fieldset id="menuChoices" class="menu-choices" hidden>
+                    <legend>Menu Selection</legend>
+                    <div id="menuCourses"></div>
+                </fieldset>
+
                 <label for="notes" data-copy="notesLabel">Special Requests or Dietary Requirements</label>
                 <textarea id="notes" name="notes" rows="3" maxlength="1000"></textarea>
                 

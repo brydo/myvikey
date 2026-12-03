@@ -4,7 +4,8 @@ const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const themesSource = readFileSync(`${__dirname}/themes.js`, 'utf8').replace(/^export /gm, '');
-const idsSource = readFileSync(`${__dirname}/invitation-id.js`, 'utf8').replace(/^export /gm, '');
+const idsSource = readFileSync(`${__dirname}/invitation-id.js`, 'utf8').replace(/^export /gm, '') +
+    '\n' + readFileSync(`${__dirname}/menu.js`, 'utf8').replace(/^export /gm, '');
 const apiSource = themesSource + '\n' + idsSource + '\n' + readFileSync(`${__dirname}/../functions/api/rsvp.js`, 'utf8')
     .replace(/^import .*;\n/gm, '').replace('export async function', 'async function');
 

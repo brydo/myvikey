@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var headers = ['Name', 'Event', 'Attending', 'Additional Guests', 'Notes', 'Event ID', 'Submitted at (UK time)'];
+    var headers = ['Name', 'Event', 'Attending', 'Additional Guests', 'Menu choices', 'Notes', 'Event ID', 'Submitted at (UK time)'];
 
     // Storage keeps ISO; people read London time (GMT in winter, BST in summer).
     function ukDateTime(value) {
@@ -18,7 +18,8 @@
     function rows(replies) {
         return [headers].concat(replies.map(function (reply) {
             return [reply.name, reply.event, reply.attending === 'yes' ? 'Yes' : reply.attending === 'maybe' ? 'Maybe' : 'No',
-                reply.guests, reply.notes || '', reply.eventId || '', ukDateTime(reply.createdAt)];
+                reply.guests,
+                (reply.menu || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; '), reply.notes || '', reply.eventId || '', ukDateTime(reply.createdAt)];
         }));
     }
 

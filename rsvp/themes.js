@@ -120,6 +120,7 @@ export const copyFields = {
     guestsHint: { label: 'Guests hint', max: 1000, default: 'Additional guests, not including you. Use 0 if not attending.' },
     notesLabel: { label: 'Notes label', max: 100, default: 'Notes (optional)', required: true },
     receiptNotesLabel: { label: 'Receipt notes label', max: 100, default: 'Notes', required: true },
+    receiptMenuLabel: { label: 'Receipt menu label', max: 100, default: 'Menu', required: true },
     saveReply: { label: 'Save reply button', max: 100, default: 'Save RSVP & choose how to send', required: true },
     saveHelp: { label: 'Save help', max: 1000, default: 'Your reply will be saved here. You can then open WhatsApp or text/SMS to send it to your host yourself.' },
     receiptHeading: { label: 'Receipt heading', max: 100, default: 'Thank you!', required: true },

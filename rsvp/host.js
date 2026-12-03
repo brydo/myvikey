@@ -64,7 +64,8 @@ import './theme-client.js';
         $('hostRows').replaceChildren();
         replies.forEach(function (reply) {
             var row = document.createElement('tr');
-            [reply.name, labels[reply.attending] || 'Not going', reply.guests || 0, reply.notes || ''].forEach(function (value) {
+            [reply.name, labels[reply.attending] || 'Not going', reply.guests || 0,
+                (reply.menu || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; '), reply.notes || ''].forEach(function (value) {
                 var cell = document.createElement('td');
                 cell.textContent = value;
                 row.appendChild(cell);

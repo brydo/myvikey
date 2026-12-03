@@ -25,7 +25,8 @@ const landing = {
 };
 const themesSource = readFileSync(`${__dirname}/themes.js`, 'utf8').replace(/^export /gm, '');
 const model = runInNewContext(themesSource + '\n({ buttonHover, contrastIssues, defaultCardStyle })', { URL });
-const idsSource = readFileSync(`${__dirname}/invitation-id.js`, 'utf8').replace(/^export /gm, '');
+const idsSource = readFileSync(`${__dirname}/invitation-id.js`, 'utf8').replace(/^export /gm, '') +
+    '\n' + readFileSync(`${__dirname}/menu.js`, 'utf8').replace(/^export /gm, '');
 const apiSource = themesSource + '\n' + idsSource + '\n' + readFileSync(`${root}/functions/api/rsvp.js`, 'utf8')
     .replace(/^import .*;\n/gm, '').replace('export async function', 'async function');
 const audioSource = readFileSync(`${root}/functions/api/audio.js`, 'utf8').replace('export async function', 'async function');

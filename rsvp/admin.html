@@ -114,6 +114,12 @@
                     </details>
                     <p>Music plays automatically where allowed; otherwise guests tap to open the invitation and play it. This setting only affects this invitation. Save the invitation to apply changes.</p>
                 </details>
+                <details class="admin-options" id="menuOptions">
+                    <summary>Menu for guests to choose from (optional)</summary>
+                    <label for="menuText">Menu courses</label>
+                    <textarea id="menuText" name="menuText" rows="7" maxlength="3000" aria-describedby="menuHint" placeholder="Starter: Soup of the day | Prawn cocktail | Goat's cheese salad&#10;Main: Roast chicken | Honey-glazed gammon | Roast turkey | Vegetarian wellington&#10;Dessert: Sticky toffee pudding | Lemon tart | Cheese board&#10;Tea &amp; coffee: Tea | Coffee | Decaf | None&#10;Aperitif: Prosecco | Sherry | Elderflower spritz | None"></textarea>
+                    <p id="menuHint">Put one course on each line as <strong>Course: option | option | option</strong>. Up to 8 courses with up to 12 options each. Guests who are attending or tentative pick one option per course when they reply; the host sees the choices with each reply and in the CSV export. Include an option such as "None" if a course is optional. Leave blank for no menu.</p>
+                </details>
                 <details class="admin-options">
                     <summary>Contact numbers and invite count (optional)</summary>
                     <label for="invitesSent">Total invites sent</label>

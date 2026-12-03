@@ -1,5 +1,6 @@
 import { validateSession, hashPassword, verifyPassword, generateSessionToken, checkRateLimit, recordFailedAttempt } from '../lib/auth.js';
 import { eventTypes, theme, normalizeAppearance, validateAppearance, styleIssues, safeBackground, safeAudioUrl, normalizeBranding, validateBranding } from '../../rsvp/themes.js';
+import { normalizeMenu, normalizeChoices } from '../../rsvp/menu.js';
 import { validInvitationId, invitationId, generateInvitationId } from '../../rsvp/invitation-id.js';
 
 const PREFIX = 'rsvp:';
@@ -11,9 +12,10 @@ const HOST_SESSION_SECONDS = 30 * 60;
 const validId = validInvitationId;
 
 function invitationDTO(invitation, id) {
-  const { title, text, whatsapp = '', sms = '', invitesSent = 0, backgroundImage = '', bannerImage = '', audioUrl = '' } = invitation;
+  const { title, text, whatsapp = '', sms = '', invitesSent = 0, backgroundImage = '', bannerImage = '', audioUrl = '', menu = [] } = invitation;
   return { id, eventType: theme(invitation.eventType),
     title, text, whatsapp, sms, invitesSent, backgroundImage, bannerImage, audioUrl,
+    ...(menu.length ? { menu } : {}),
     passwordProtected: !!invitation.guestPasswordHash,
     hostPasswordProtected: !!invitation.hostPasswordHash };
 }
@@ -80,6 +82,11 @@ function invitationFields(body) {
   if (body.audioUrl !== undefined) {
     if (!safeAudioUrl(body.audioUrl)) return null;
     result.audioUrl = body.audioUrl;
+  }
+  if (body.menu !== undefined) {
+    const menu = normalizeMenu(body.menu);
+    if (!menu) return null;
+    result.menu = menu;
   }
   return result;
 }
@@ -213,6 +220,9 @@ export async function onRequestPost({ request, env }) {
           !safeAudioUrl(body.audioUrl)) {
         return reply({ success: false, error: 'Choose a valid audio file or enter a safe HTTPS audio URL.' }, 400);
       }
+      if (body.menu !== undefined && !normalizeMenu(body.menu)) {
+        return reply({ success: false, error: 'The menu is invalid. Use up to 8 courses, each with 1 to 12 different options.' }, 400);
+      }
       const fields = invitationFields(body);
       if (!fields) {
         return reply({ success: false, error: 'Enter a title, invitation text, and valid WhatsApp/text numbers in +countrycode format.' }, 400);
@@ -312,8 +322,8 @@ export async function onRequestPost({ request, env }) {
       const records = await Promise.all(page.keys.map(key => env.FORM_SUBMISSIONS.get(key.name)));
       const responses = records.map(raw => raw ? JSON.parse(raw) : null)
         .filter(item => item && item.eventId === host.id)
-        .map(({ name, event, attending, guests, notes, createdAt }) => ({
-          name, event, attending, guests, notes: notes || '', createdAt, eventId: host.id
+        .map(({ name, event, attending, guests, notes, menu = [], createdAt }) => ({
+          name, event, attending, guests, notes: notes || '', ...(menu.length ? { menu } : {}), createdAt, eventId: host.id
         }));
       const { title, eventType, invitesSent = 0 } = host.invitation;
       return reply({
@@ -425,6 +435,11 @@ export async function onRequestPost({ request, env }) {
     }
     response.attending = body.attending;
     response.guests = body.guests;
+    if (invitation && invitation.menu && invitation.menu.length) {
+      const menu = normalizeChoices(invitation.menu, body.menu, body.attending !== 'no');
+      if (!menu) return reply({ success: false, error: 'Please choose one option for every course on the menu.' }, 400);
+      response.menu = body.attending === 'no' ? [] : menu;
+    }
     response.createdAt = new Date().toISOString();
     if (invitation) {
       response.eventId = canonicalId;

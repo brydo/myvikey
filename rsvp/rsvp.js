@@ -1,6 +1,7 @@
 import './theme-client.js';
 import { invitationId, invitationPath } from './invitation-id.js';
 import { safeAudioUrl, safeBackground } from './themes.js';
+import { parseMenuText, menuToText, choicesText } from './menu.js';
 
 (function () {
     'use strict';
@@ -123,6 +124,7 @@ import { safeAudioUrl, safeBackground } from './themes.js';
                 document.getElementById('invitationText').textContent = invitation.text;
                 document.getElementById('invitationHelp').hidden = true;
                 form.elements.event.value = invitation.title;
+                renderMenuChoices(invitation.menu || []);
                 form.querySelector('button').disabled = false;
                 if (invitation.audioUrl) {
                     document.getElementById('invitationText').hidden = true;
@@ -173,9 +175,42 @@ import { safeAudioUrl, safeBackground } from './themes.js';
         }
         var attending = form.elements.attending;
         var guests = form.elements.guests;
+        var menuFieldset = document.getElementById('menuChoices');
+        var menuCourses = document.getElementById('menuCourses');
+        function renderMenuChoices(menu) {
+            menuCourses.replaceChildren();
+            menuFieldset.hidden = !menu.length;
+            menu.forEach(function (course, index) {
+                var id = 'menuCourse' + index;
+                var label = document.createElement('label');
+                label.htmlFor = id;
+                label.textContent = course.course;
+                var select = document.createElement('select');
+                select.id = id;
+                select.required = attending.value !== 'no';
+                select.dataset.course = course.course;
+                var blank = document.createElement('option');
+                blank.value = '';
+                blank.textContent = 'Select an option';
+                select.appendChild(blank);
+                course.options.forEach(function (option) {
+                    var item = document.createElement('option');
+                    item.value = option;
+                    item.textContent = option;
+                    select.appendChild(item);
+                });
+                menuCourses.appendChild(label);
+                menuCourses.appendChild(select);
+            });
+        }
         attending.addEventListener('change', function () {
             guests.disabled = attending.value === 'no';
             if (guests.disabled) guests.value = '0';
+            menuCourses.querySelectorAll('select').forEach(function (select) {
+                select.disabled = attending.value === 'no';
+                select.required = attending.value !== 'no';
+                if (select.disabled) select.value = '';
+            });
         });
         form.addEventListener('submit', async function (event) {
             event.preventDefault();
@@ -192,6 +227,11 @@ import { safeAudioUrl, safeBackground } from './themes.js';
                 guests: Number(guests.value),
                 notes: form.elements.notes.value.trim()
             };
+            if (!menuFieldset.hidden) {
+                response.menu = Array.from(menuCourses.querySelectorAll('select')).filter(function (select) {
+                    return select.value;
+                }).map(function (select) { return { course: select.dataset.course, choice: select.value }; });
+            }
             try {
                 var data = await post('/api/rsvp', Object.assign({ action: 'submit' }, response), null, guestToken(invitation.id));
                 copyStatus('savedMessage', invitation.eventType);
@@ -735,6 +775,8 @@ import { safeAudioUrl, safeBackground } from './themes.js';
         editor.elements.eventBanner.value = invitation.bannerImage || '';
         renderImagePickers();
         editor.elements.audioUrl.value = invitation.audioUrl || '';
+        editor.elements.menuText.value = menuToText(invitation.menu);
+        if (invitation.menu && invitation.menu.length) document.getElementById('menuOptions').open = true;
         renderAudioFiles();
         editor.elements.invitesSent.value = invitation.invitesSent || 0;
         editor.elements.eventType.value = theme(invitation.eventType);
@@ -786,6 +828,14 @@ import { safeAudioUrl, safeBackground } from './themes.js';
             payload.backgroundImage = editor.elements.eventBackground.value.trim();
             payload.bannerImage = editor.elements.eventBanner.value.trim();
             payload.audioUrl = editor.elements.audioUrl.value.trim();
+            var menu = parseMenuText(editor.elements.menuText.value);
+            if (!menu) {
+                document.getElementById('menuOptions').open = true;
+                invitationMessage('Not saved. Check the menu: each line needs "Course: option | option", with up to 8 courses, 12 different options each. Your invitation details are still here.', true);
+                button.disabled = false;
+                return;
+            }
+            payload.menu = menu;
             payload.invitesSent = Number(editor.elements.invitesSent.value) || 0;
             if (editor.elements.id.value.trim()) payload.id = editor.elements.id.value.trim();
             if (editor.elements.guestPassword && editor.elements.guestPassword.value) {
@@ -1169,6 +1219,11 @@ import { safeAudioUrl, safeBackground } from './themes.js';
                 var details = document.createElement('p');
                 details.textContent = 'Additional guests: ' + response.guests;
                 line.appendChild(details);
+                if (response.menu && response.menu.length) {
+                    var menuLine = document.createElement('p');
+                    menuLine.textContent = 'Menu: ' + choicesText(response.menu);
+                    line.appendChild(menuLine);
+                }
                 var notes = document.createElement('p');
                 notes.textContent = 'Notes: ' + (response.notes || '—');
                 line.appendChild(notes);

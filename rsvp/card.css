@@ -324,3 +324,7 @@ summary { cursor: pointer; font-weight: 600; margin-bottom: 16px; }
 .rsvp-invitation-pending .rsvp-card > :not(.rsvp-banner, #message),
 .rsvp-invitation-pending .wrap > :not(.rsvp-card) { display: none; }
 .rsvp-invitation-pending #message:empty::before { content: "Opening your invitation…"; }
+
+.menu-choices { border: 1px solid currentColor; border-radius: 8px; padding: 12px 16px 16px; margin: 0 0 16px; min-width: 0; }
+.menu-choices legend { font-weight: 700; padding: 0 8px; }
+.menu-choices select { margin-bottom: 12px; }

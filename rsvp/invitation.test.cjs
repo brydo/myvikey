@@ -6,7 +6,7 @@ const { webcrypto, randomUUID } = require('node:crypto');
 const bcrypt = require('bcryptjs');
 
 const source = path => readFileSync(`${__dirname}/${path}`, 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
-const idSource = source('invitation-id.js');
+const idSource = source('invitation-id.js') + '\n' + source('menu.js');
 const ids = runInNewContext(idSource + '\n({ invitationId, generateInvitationId, invitationPath })', { crypto: webcrypto });
 const contextSource = source('../functions/lib/auth.js') + '\n' + source('themes.js') + '\n' +
     idSource + '\n' + source('../functions/api/rsvp.js');
