@@ -441,7 +441,7 @@ function browser({ page = 'index', storageFails = false, saved, failSave = false
     if (page === 'admin') {
         node('password').value = 'test-only-password';
         node('invitationForm').elements = Object.fromEntries(
-            ['id', 'title', 'text', 'whatsapp', 'sms', 'invitesSent', 'eventType', 'eventBackground', 'eventBanner', 'audioUrl', 'menuText'].map(id => [id, node('editor-' + id)])
+            ['id', 'title', 'text', 'whatsapp', 'sms', 'invitesSent', 'eventType', 'eventBackground', 'eventBanner', 'audioUrl'].map(id => [id, node('editor-' + id)])
         );
     }
     const event = { id: 'Ab3xQ9k', title: 'Saved party', text: '<img src=x>\nSecond line', whatsapp: invitation.whatsapp, sms: invitation.sms };

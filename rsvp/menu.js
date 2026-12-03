@@ -27,23 +27,6 @@ export function normalizeMenu(value) {
   return menu;
 }
 
-// One course per line: "Starter: Soup | Pâté | Salad"
-export function parseMenuText(text) {
-  const lines = String(text || '').split('\n').map(line => line.trim()).filter(Boolean);
-  const raw = lines.map(line => {
-    const split = line.indexOf(':');
-    return {
-      course: split < 0 ? line : line.slice(0, split),
-      options: split < 0 ? [] : line.slice(split + 1).split('|').map(option => option.trim()).filter(Boolean)
-    };
-  });
-  return normalizeMenu(raw);
-}
-
-export function menuToText(menu) {
-  return (menu || []).map(item => item.course + ': ' + item.options.join(' | ')).join('\n');
-}
-
 // Validates a guest's choices against the host's menu; returns [{course, choice}] or null.
 export function normalizeChoices(menu, choices, required) {
   if (!menu.length) return [];

@@ -1,7 +1,7 @@
 import './theme-client.js';
 import { invitationId, invitationPath } from './invitation-id.js';
 import { safeAudioUrl, safeBackground } from './themes.js';
-import { parseMenuText, menuToText, choicesText } from './menu.js';
+import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
 
 (function () {
     'use strict';
@@ -181,35 +181,34 @@ import { parseMenuText, menuToText, choicesText } from './menu.js';
             menuCourses.replaceChildren();
             menuFieldset.hidden = !menu.length;
             menu.forEach(function (course, index) {
-                var id = 'menuCourse' + index;
-                var label = document.createElement('label');
-                label.htmlFor = id;
-                label.textContent = course.course;
-                var select = document.createElement('select');
-                select.id = id;
-                select.required = attending.value !== 'no';
-                select.dataset.course = course.course;
-                var blank = document.createElement('option');
-                blank.value = '';
-                blank.textContent = 'Select an option';
-                select.appendChild(blank);
+                var group = document.createElement('fieldset');
+                group.className = 'menu-course';
+                var legend = document.createElement('legend');
+                legend.textContent = course.course;
+                group.appendChild(legend);
                 course.options.forEach(function (option) {
-                    var item = document.createElement('option');
-                    item.value = option;
-                    item.textContent = option;
-                    select.appendChild(item);
+                    var label = document.createElement('label');
+                    label.className = 'menu-option';
+                    var radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'menuCourse' + index;
+                    radio.value = option;
+                    radio.required = attending.value !== 'no';
+                    radio.dataset.course = course.course;
+                    label.appendChild(radio);
+                    label.appendChild(document.createTextNode(' ' + option));
+                    group.appendChild(label);
                 });
-                menuCourses.appendChild(label);
-                menuCourses.appendChild(select);
+                menuCourses.appendChild(group);
             });
         }
         attending.addEventListener('change', function () {
             guests.disabled = attending.value === 'no';
             if (guests.disabled) guests.value = '0';
-            menuCourses.querySelectorAll('select').forEach(function (select) {
-                select.disabled = attending.value === 'no';
-                select.required = attending.value !== 'no';
-                if (select.disabled) select.value = '';
+            menuCourses.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+                radio.disabled = attending.value === 'no';
+                radio.required = attending.value !== 'no';
+                if (radio.disabled) radio.checked = false;
             });
         });
         form.addEventListener('submit', async function (event) {
@@ -228,9 +227,9 @@ import { parseMenuText, menuToText, choicesText } from './menu.js';
                 notes: form.elements.notes.value.trim()
             };
             if (!menuFieldset.hidden) {
-                response.menu = Array.from(menuCourses.querySelectorAll('select')).filter(function (select) {
-                    return select.value;
-                }).map(function (select) { return { course: select.dataset.course, choice: select.value }; });
+                response.menu = Array.from(menuCourses.querySelectorAll('input[type="radio"]')).filter(function (radio) {
+                    return radio.checked;
+                }).map(function (radio) { return { course: radio.dataset.course, choice: radio.value }; });
             }
             try {
                 var data = await post('/api/rsvp', Object.assign({ action: 'submit' }, response), null, guestToken(invitation.id));
@@ -767,6 +766,65 @@ import { parseMenuText, menuToText, choicesText } from './menu.js';
         showBackground();
     });
 
+    var menuDraft = [];
+    var menuRows = document.getElementById('menuRows');
+    function setMenuDraft(menu) {
+        menuDraft = (menu || []).map(function (item) { return { course: item.course, options: item.options.join('\n') }; });
+        renderMenuDraft();
+    }
+    function renderMenuDraft() {
+        menuRows.replaceChildren();
+        menuDraft.forEach(function (row, index) {
+            var box = document.createElement('div');
+            box.className = 'menu-row';
+            var nameId = 'menuCourseName' + index;
+            var nameLabel = document.createElement('label');
+            nameLabel.htmlFor = nameId;
+            nameLabel.textContent = 'Course ' + (index + 1) + ' name';
+            var name = document.createElement('input');
+            name.id = nameId;
+            name.type = 'text';
+            name.maxLength = 60;
+            name.placeholder = 'e.g. Starter';
+            name.value = row.course;
+            name.addEventListener('input', function () { row.course = name.value; });
+            var optionsId = 'menuCourseOptions' + index;
+            var optionsLabel = document.createElement('label');
+            optionsLabel.htmlFor = optionsId;
+            optionsLabel.textContent = 'Choices for this course (one per line)';
+            var options = document.createElement('textarea');
+            options.id = optionsId;
+            options.rows = Math.min(Math.max(row.options.split('\n').length + 1, 4), 12);
+            options.placeholder = 'Soup of the day\nPrawn cocktail\nGoat\'s cheese salad';
+            options.value = row.options;
+            options.addEventListener('input', function () { row.options = options.value; });
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'rsvp-btn';
+            remove.textContent = 'Remove this course';
+            remove.addEventListener('click', function () {
+                menuDraft.splice(index, 1);
+                renderMenuDraft();
+            });
+            [nameLabel, name, optionsLabel, options, remove].forEach(function (item) { box.appendChild(item); });
+            menuRows.appendChild(box);
+        });
+        document.getElementById('addMenuCourse').disabled = menuDraft.length >= MENU_MAX_COURSES;
+    }
+    document.getElementById('addMenuCourse').addEventListener('click', function () {
+        if (menuDraft.length >= MENU_MAX_COURSES) return;
+        menuDraft.push({ course: '', options: '' });
+        renderMenuDraft();
+    });
+    // Blank courses are ignored; returns null if the rest is invalid.
+    function menuFromDraft() {
+        return normalizeMenu(menuDraft.filter(function (row) { return row.course.trim() || row.options.trim(); })
+            .map(function (row) {
+                return { course: row.course, options: row.options.split('\n').map(function (line) { return line.trim(); })
+                    .filter(Boolean) };
+            }));
+    }
+
     function showInvitation(invitation) {
         ['id', 'title', 'text', 'whatsapp', 'sms'].forEach(function (field) {
             editor.elements[field].value = invitation[field] || '';
@@ -775,7 +833,7 @@ import { parseMenuText, menuToText, choicesText } from './menu.js';
         editor.elements.eventBanner.value = invitation.bannerImage || '';
         renderImagePickers();
         editor.elements.audioUrl.value = invitation.audioUrl || '';
-        editor.elements.menuText.value = menuToText(invitation.menu);
+        setMenuDraft(invitation.menu);
         if (invitation.menu && invitation.menu.length) document.getElementById('menuOptions').open = true;
         renderAudioFiles();
         editor.elements.invitesSent.value = invitation.invitesSent || 0;
@@ -804,6 +862,7 @@ import { parseMenuText, menuToText, choicesText } from './menu.js';
 
     function resetInvitationEditor() {
         editor.reset();
+        setMenuDraft([]);
         renderAudioFiles();
         renderImagePickers();
         editorMode.textContent = 'Creating a new invitation.';
@@ -828,10 +887,10 @@ import { parseMenuText, menuToText, choicesText } from './menu.js';
             payload.backgroundImage = editor.elements.eventBackground.value.trim();
             payload.bannerImage = editor.elements.eventBanner.value.trim();
             payload.audioUrl = editor.elements.audioUrl.value.trim();
-            var menu = parseMenuText(editor.elements.menuText.value);
+            var menu = menuFromDraft();
             if (!menu) {
                 document.getElementById('menuOptions').open = true;
-                invitationMessage('Not saved. Check the menu: each line needs "Course: option | option", with up to 8 courses, 12 different options each. Your invitation details are still here.', true);
+                invitationMessage('Not saved. Check the menu: each course needs a name and 1 to 12 different choices (up to 8 courses). Your invitation details are still here.', true);
                 button.disabled = false;
                 return;
             }

@@ -116,9 +116,9 @@
                 </details>
                 <details class="admin-options" id="menuOptions">
                     <summary>Menu for guests to choose from (optional)</summary>
-                    <label for="menuText">Menu courses</label>
-                    <textarea id="menuText" name="menuText" rows="7" maxlength="3000" aria-describedby="menuHint" placeholder="Starter: Soup of the day | Prawn cocktail | Goat's cheese salad&#10;Main: Roast chicken | Honey-glazed gammon | Roast turkey | Vegetarian wellington&#10;Dessert: Sticky toffee pudding | Lemon tart | Cheese board&#10;Tea &amp; coffee: Tea | Coffee | Decaf | None&#10;Aperitif: Prosecco | Sherry | Elderflower spritz | None"></textarea>
-                    <p id="menuHint">Put one course on each line as <strong>Course: option | option | option</strong>. Up to 8 courses with up to 12 options each. Guests who are attending or tentative pick one option per course when they reply; the host sees the choices with each reply and in the CSV export. Include an option such as "None" if a course is optional. Leave blank for no menu.</p>
+                    <p id="menuHint">Add one box for each course (for example Starter, Main, Dessert, Tea &amp; coffee, Aperitif). Type each choice on its own line. Up to 8 courses with up to 12 choices each. Guests who are attending or tentative pick one choice per course; the host sees the choices with each reply and in the exports. Include a choice such as "None" if a course is optional. Leave empty for no menu.</p>
+                    <div id="menuRows"></div>
+                    <button id="addMenuCourse" class="rsvp-btn" type="button">Add a course</button>
                 </details>
                 <details class="admin-options">
                     <summary>Contact numbers and invite count (optional)</summary>
