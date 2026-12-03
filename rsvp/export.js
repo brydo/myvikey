@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var headers = ['Name', 'Event', 'Attending', 'Additional Guests', 'Menu choices', 'Notes', 'Event ID', 'Submitted at (UK time)'];
+    var headers = ['Name', 'Event', 'Attending', 'Additional Guests', 'Notes', 'Event ID', 'Submitted at (UK time)'];
 
     // Storage keeps ISO; people read London time (GMT in winter, BST in summer).
     function ukDateTime(value) {
@@ -15,12 +15,47 @@
         return byType.day + '/' + byType.month + '/' + byType.year + ' ' + byType.hour + ':' + byType.minute;
     }
 
+    function courseNames(replies) {
+        var names = [];
+        replies.forEach(function (reply) {
+            (reply.menu || []).forEach(function (item) { if (names.indexOf(item.course) < 0) names.push(item.course); });
+        });
+        return names;
+    }
+
+    // Menu choices get one column per course, placed after Additional Guests.
     function rows(replies) {
-        return [headers].concat(replies.map(function (reply) {
-            return [reply.name, reply.event, reply.attending === 'yes' ? 'Yes' : reply.attending === 'maybe' ? 'Maybe' : 'No',
-                reply.guests,
-                (reply.menu || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; '), reply.notes || '', reply.eventId || '', ukDateTime(reply.createdAt)];
+        var courses = courseNames(replies);
+        function withCourses(row, values) { return row.slice(0, 4).concat(values, row.slice(4)); }
+        return [withCourses(headers, courses)].concat(replies.map(function (reply) {
+            var chosen = courses.map(function (course) {
+                var item = (reply.menu || []).filter(function (entry) { return entry.course === course; })[0];
+                return item ? item.choice : '';
+            });
+            return withCourses([reply.name, reply.event, reply.attending === 'yes' ? 'Yes' : reply.attending === 'maybe' ? 'Maybe' : 'No',
+                reply.guests, reply.notes || '', reply.eventId || '', ukDateTime(reply.createdAt)], chosen);
         }));
+    }
+
+    // Catering totals: how many of each dish, counting guests who said Yes or Maybe.
+    function menuTotals(groups) {
+        var table = [['Event', 'Course', 'Dish', 'Going', 'Maybe', 'Total']];
+        groups.forEach(function (group) {
+            var counts = new Map();
+            group.replies.forEach(function (reply) {
+                (reply.menu || []).forEach(function (item) {
+                    var key = item.course + '\u0000' + item.choice;
+                    if (!counts.has(key)) counts.set(key, { course: item.course, dish: item.choice, yes: 0, maybe: 0 });
+                    var entry = counts.get(key);
+                    if (reply.attending === 'yes') entry.yes++;
+                    else if (reply.attending === 'maybe') entry.maybe++;
+                });
+            });
+            counts.forEach(function (entry) {
+                table.push([group.title, entry.course, entry.dish, entry.yes, entry.maybe, entry.yes + entry.maybe]);
+            });
+        });
+        return table.length > 1 ? table : null;
     }
 
     function csv(replies) {
@@ -141,6 +176,12 @@
             summary.push([group.title, group.invitesSent || 0, group.replies.length, count('yes'), count('maybe'), count('no'),
                 Math.max((group.invitesSent || 0) - group.replies.length, 0)]);
         });
+        var totals = menuTotals(groups);
+        if (totals) {
+            var totalsIndex = sheets.length + 1;
+            sheets.push('<sheet name="Menu totals" sheetId="' + totalsIndex + '" r:id="rId' + totalsIndex + '"/>');
+            files.push(['xl/worksheets/sheet' + totalsIndex + '.xml', sheet(totals)]);
+        }
         var summaryIndex = sheets.length + 1;
         sheets.push('<sheet name="Summary" sheetId="' + summaryIndex + '" r:id="rId' + summaryIndex + '"/>');
         files.push(['xl/worksheets/sheet' + summaryIndex + '.xml', sheet(summary)]);

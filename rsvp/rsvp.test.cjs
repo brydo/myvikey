@@ -2079,11 +2079,27 @@ async function unzipStored(blob) {
     return files;
 }
 
+test('menu choices export as one column per course in CSV, with catering totals in the workbook', async () => {
+    const menu = (starter, main) => [{ course: 'Starter', choice: starter }, { course: 'Main', choice: main }];
+    const replies = [
+        { ...valid, eventId: 'one', attending: 'yes', menu: menu('Soup', 'Gammon') },
+        { ...valid, eventId: 'one', name: 'Sam', attending: 'maybe', menu: menu('Soup', 'Turkey') },
+        { ...valid, eventId: 'one', name: 'Pat', attending: 'no' }
+    ];
+    const lines = exporter().csv(replies).split('\r\n');
+    assert.equal(lines[0], '\ufeff"Name","Event","Attending","Additional Guests","Starter","Main","Notes","Event ID","Submitted at (UK time)"');
+    assert.ok(lines[1].includes('"Soup","Gammon"'));
+    assert.ok(lines[3].includes('"","",'));
+    const text = Buffer.from(await exporter().workbook([{ id: 'one', title: 'Dinner' }], replies).arrayBuffer()).toString('latin1');
+    assert.ok(text.includes('Menu totals'));
+    assert.ok(text.includes('<c t="inlineStr"><is><t xml:space="preserve">Soup</t></is></c><c><v>1</v></c><c><v>1</v></c><c><v>2</v></c>'));
+});
+
 test('CSV quotes Unicode, commas and newlines, includes timestamps and neutralises spreadsheet formulas', () => {
     const csv = exporter().csv([{ name: '=1+1', event: 'Tea, "cake"', attending: 'yes', guests: 2,
         notes: 'Zoë\nhello', eventId: 'event-1', createdAt: '2026-10-24T12:00:00.000Z' }]);
-    assert.ok(csv.startsWith('\ufeff"Name","Event","Attending","Additional Guests","Menu choices","Notes","Event ID","Submitted at (UK time)"\r\n'));
-    assert.ok(csv.includes(`"'=1+1","Tea, ""cake""","Yes","2","","Zoë\nhello","event-1","24/10/2026 13:00"`));
+    assert.ok(csv.startsWith('\ufeff"Name","Event","Attending","Additional Guests","Notes","Event ID","Submitted at (UK time)"\r\n'));
+    assert.ok(csv.includes(`"'=1+1","Tea, ""cake""","Yes","2","Zoë\nhello","event-1","24/10/2026 13:00"`));
     for (const name of ['+SUM(1,1)', '-1+1', '@formula', '  =formula', '\tformula', '\rformula', '\nformula']) {
         assert.ok(exporter().csv([{ ...valid, name }]).includes(`"'${name.replace(/"/g, '""')}"`));
     }
