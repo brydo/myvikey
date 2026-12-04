@@ -334,3 +334,6 @@ summary { cursor: pointer; font-weight: 600; margin-bottom: 16px; }
 .menu-course legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
 .menu-option { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-bottom: 6px; cursor: pointer; }
 .menu-option input { width: auto; flex: none; margin: 0; }
+
+.host-table { width: 100%; border-collapse: collapse; margin: 0 0 16px; }
+.host-table th, .host-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #ccc; vertical-align: top; }

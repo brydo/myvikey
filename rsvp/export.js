@@ -122,20 +122,53 @@
         if (!groups.size) { element('p', 'No replies yet.', container); return; }
         groups.forEach(function (group) {
             var data = summary(group.replies);
-            element('h3', group.title + ' — totals', container);
+            element('h3', group.title + ' — meal sheet', container);
             element('p', data.replied + ' replied · ' + data.yes + ' going · ' + data.maybe + ' maybe · ' + data.no + ' not going. ' +
                 'People confirmed (including additional guests): ' + data.peopleYes +
                 (data.peopleMaybe ? ' · plus ' + data.peopleMaybe + ' if all maybes come' : '') + '.', container);
-            if (!data.courses.length) element('p', 'No meal choices recorded.', container);
+            if (!data.courses.length) { element('p', 'No meal choices recorded.', container); return; }
+            element('h4', 'Totals to order', container);
             data.courses.forEach(function (course) {
                 var table = element('table', undefined, container);
                 table.className = 'host-table';
                 var head = element('tr', undefined, element('thead', undefined, table));
-                [course.course, 'Going', 'Maybe', 'Total'].forEach(function (label) { element('th', label, head); });
+                [course.course, 'Confirmed', 'Maybe', 'Needed'].forEach(function (label) { element('th', label, head); });
                 var body = element('tbody', undefined, table);
                 course.dishes.forEach(function (dish) {
                     var row = element('tr', undefined, body);
                     [dish.dish, dish.yes, dish.maybe, dish.total].forEach(function (value) { element('td', String(value), row); });
+                });
+                var totalRow = element('tr', undefined, body);
+                [course.course + ' total', course.dishes.reduce(function (n, d) { return n + d.yes; }, 0),
+                    course.dishes.reduce(function (n, d) { return n + d.maybe; }, 0),
+                    course.dishes.reduce(function (n, d) { return n + d.total; }, 0)].forEach(function (value) {
+                    element('th', String(value), totalRow);
+                });
+            });
+            element('h4', 'Who is eating what', container);
+            var courseNames = data.courses.map(function (course) { return course.course; });
+            var parties = group.replies.filter(function (reply) { return reply.attending !== 'no'; })
+                .sort(function (x, y) { return String(x.name).localeCompare(String(y.name)); });
+            parties.forEach(function (reply, index) {
+                var plates = [{ who: reply.name, menu: reply.menu || [] }];
+                for (var n = 0; n < (reply.guests || 0); n++) {
+                    plates.push({ who: (reply.guestNames || [])[n] || 'Guest ' + (n + 1) + ' of ' + reply.name, menu: (reply.guestMenus || [])[n] || [] });
+                }
+                var title = 'Group ' + (index + 1) + ' · ' + plates.length + (plates.length === 1 ? ' dinner' : ' dinners') +
+                    (reply.attending === 'maybe' ? ' (maybe)' : '');
+                element('h5', title, container);
+                var table = element('table', undefined, container);
+                table.className = 'host-table';
+                var head = element('tr', undefined, element('thead', undefined, table));
+                ['Name'].concat(courseNames).forEach(function (label) { element('th', label, head); });
+                var body = element('tbody', undefined, table);
+                plates.forEach(function (plate) {
+                    var row = element('tr', undefined, body);
+                    element('td', plate.who, row);
+                    courseNames.forEach(function (course) {
+                        var pick = plate.menu.filter(function (item) { return item.course === course; })[0];
+                        element('td', pick ? pick.choice : '—', row);
+                    });
                 });
             });
         });
