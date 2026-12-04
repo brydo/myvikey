@@ -12,10 +12,10 @@ const HOST_SESSION_SECONDS = 30 * 60;
 const validId = validInvitationId;
 
 function invitationDTO(invitation, id) {
-  const { title, text, whatsapp = '', sms = '', invitesSent = 0, backgroundImage = '', bannerImage = '', audioUrl = '', menu = [] } = invitation;
+  const { title, text, whatsapp = '', sms = '', invitesSent = 0, backgroundImage = '', bannerImage = '', audioUrl = '', menu = [], maxGuests = 100 } = invitation;
   return { id, eventType: theme(invitation.eventType),
     title, text, whatsapp, sms, invitesSent, backgroundImage, bannerImage, audioUrl,
-    ...(menu.length ? { menu } : {}),
+    ...(menu.length ? { menu } : {}), maxGuests,
     passwordProtected: !!invitation.guestPasswordHash,
     hostPasswordProtected: !!invitation.hostPasswordHash };
 }
@@ -82,6 +82,10 @@ function invitationFields(body) {
   if (body.audioUrl !== undefined) {
     if (!safeAudioUrl(body.audioUrl)) return null;
     result.audioUrl = body.audioUrl;
+  }
+  if (body.maxGuests !== undefined) {
+    if (!Number.isInteger(body.maxGuests) || body.maxGuests < 0 || body.maxGuests > 100) return null;
+    result.maxGuests = body.maxGuests;
   }
   if (body.menu !== undefined) {
     const menu = normalizeMenu(body.menu);
@@ -432,6 +436,10 @@ export async function onRequestPost({ request, env }) {
     if (!Number.isInteger(body.guests) || body.guests < 0 || body.guests > 100 ||
         (body.attending === 'no' && body.guests !== 0)) {
       return reply({ success: false, error: 'Guests must be a whole number from 0 to 100, or 0 if not attending' }, 400);
+    }
+    const maxGuests = invitation && Number.isInteger(invitation.maxGuests) ? invitation.maxGuests : 100;
+    if (body.guests > maxGuests) {
+      return reply({ success: false, error: maxGuests ? `This invitation allows up to ${maxGuests} additional guests.` : 'This invitation does not allow additional guests.' }, 400);
     }
     response.attending = body.attending;
     response.guests = body.guests;

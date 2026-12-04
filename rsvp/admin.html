@@ -121,6 +121,13 @@
                     </details>
                     <p>Music plays automatically where allowed; otherwise guests tap to open the invitation and play it. This setting only affects this invitation. Save the invitation to apply changes.</p>
                 </details>
+                <details class="admin-options" id="guestOptions">
+                    <summary>Additional guests (on or off)</summary>
+                    <label><input id="allowGuests" name="allowGuests" type="checkbox" checked> Let people bring additional guests</label>
+                    <label for="maxGuests">Most additional guests per reply</label>
+                    <input id="maxGuests" name="maxGuests" type="number" min="1" max="100" step="1" value="10">
+                    <p id="maxGuestsHint">Switch off if replies are for one person only; the Guests box then disappears from the guest form. Each additional guest gets their own name and menu choices.</p>
+                </details>
                 <details class="admin-options" id="menuOptions">
                     <summary>Menu for guests to choose from (optional)</summary>
                     <p id="menuHint">Add one box for each course (for example Starter, Main, Dessert, Tea &amp; coffee, Aperitif). Type each choice on its own line. Up to 8 courses with up to 12 choices each. Guests who are attending or tentative pick one choice per course; the host sees the choices with each reply and in the exports. Include a choice such as "None" if a course is optional. Leave empty for no menu.</p>

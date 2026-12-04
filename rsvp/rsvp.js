@@ -124,6 +124,7 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
                 document.getElementById('invitationText').textContent = invitation.text;
                 document.getElementById('invitationHelp').hidden = true;
                 form.elements.event.value = invitation.title;
+                applyGuestLimit(Number.isInteger(invitation.maxGuests) ? invitation.maxGuests : 100);
                 renderMenuChoices(invitation.menu || []);
                 form.querySelector('button').disabled = false;
                 if (invitation.audioUrl) {
@@ -180,6 +181,16 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
         var guestDetails = document.getElementById('guestDetails');
         var guestPlates = document.getElementById('guestPlates');
         var currentMenu = [];
+        // 0 switches additional guests off: the box is hidden and every reply sends 0.
+        function applyGuestLimit(limit) {
+            var off = limit === 0;
+            form.querySelector('label[for="guests"]').hidden = off;
+            document.getElementById('guestsHint').hidden = off;
+            guests.hidden = off;
+            guests.max = String(Math.max(limit, 0));
+            if (off) guests.value = '0';
+            syncGuestPlates();
+        }
         function buildPlate(plate, title) {
             var box = document.createElement('div');
             box.className = 'menu-plate';
@@ -898,6 +909,10 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
         if (invitation.menu && invitation.menu.length) document.getElementById('menuOptions').open = true;
         renderAudioFiles();
         editor.elements.invitesSent.value = invitation.invitesSent || 0;
+        var limit = Number.isInteger(invitation.maxGuests) ? invitation.maxGuests : 100;
+        editor.elements.allowGuests.checked = limit > 0;
+        editor.elements.maxGuests.value = limit > 0 ? limit : 10;
+        editor.elements.maxGuests.disabled = limit === 0;
         editor.elements.eventType.value = theme(invitation.eventType);
         editorMode.textContent = 'Editing: ' + invitation.title + '. Choose New invitation to create another.';
         if (editor.elements.guestPassword) editor.elements.guestPassword.value = '';
@@ -921,8 +936,13 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
         share.appendChild(link);
     }
 
+    editor.elements.allowGuests.addEventListener('change', function () {
+        editor.elements.maxGuests.disabled = !editor.elements.allowGuests.checked;
+    });
+
     function resetInvitationEditor() {
         editor.reset();
+        editor.elements.maxGuests.disabled = false;
         setMenuDraft([]);
         renderAudioFiles();
         renderImagePickers();
@@ -957,6 +977,14 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
             }
             payload.menu = menu;
             payload.invitesSent = Number(editor.elements.invitesSent.value) || 0;
+            var wantedGuests = Math.floor(Number(editor.elements.maxGuests.value));
+            if (editor.elements.allowGuests.checked && !(wantedGuests >= 1 && wantedGuests <= 100)) {
+                document.getElementById('guestOptions').open = true;
+                invitationMessage('Not saved. Enter a most-additional-guests number from 1 to 100, or switch additional guests off.', true);
+                button.disabled = false;
+                return;
+            }
+            payload.maxGuests = editor.elements.allowGuests.checked ? wantedGuests : 0;
             if (editor.elements.id.value.trim()) payload.id = editor.elements.id.value.trim();
             if (editor.elements.guestPassword && editor.elements.guestPassword.value) {
                 payload.guestPassword = editor.elements.guestPassword.value;
@@ -1247,7 +1275,7 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
             if (token !== session || version !== refreshVersion) return;
             pendingInvitations.forEach(function (saved, id) {
                 var index = items.findIndex(function (item) { return item.id === id; });
-                var fields = ['id', 'eventType', 'title', 'text', 'whatsapp', 'sms', 'invitesSent',
+                var fields = ['id', 'eventType', 'title', 'text', 'whatsapp', 'sms', 'invitesSent', 'maxGuests',
                     'backgroundImage', 'bannerImage', 'audioUrl', 'passwordProtected', 'hostPasswordProtected'];
                 if (index >= 0 && fields.every(function (field) { return items[index][field] === saved[field]; })) {
                     pendingInvitations.delete(id);

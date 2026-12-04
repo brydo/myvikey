@@ -298,9 +298,30 @@ test('optional contact fields may be omitted, including WhatsApp for SMS-only in
         const event = await createEvent(instance, fields);
         assert.equal(event.whatsapp, fields.whatsapp === undefined ? '' : invitation.whatsapp);
         assert.equal(event.sms, fields.sms === undefined ? '' : invitation.sms);
-        const { passwordProtected, hostPasswordProtected, invitesSent, backgroundImage, bannerImage, audioUrl, ...stored } = event;
+        const { passwordProtected, hostPasswordProtected, invitesSent, backgroundImage, bannerImage, audioUrl, maxGuests, ...stored } = event;
         assert.deepEqual(JSON.parse(instance.records.get('rsvp-invitation:' + event.id)), stored);
     }
+});
+
+test('hosts can cap or switch off additional guests per invitation, and older invitations stay unlimited', async () => {
+    const instance = api();
+    const legacy = await createEvent(instance);
+    assert.equal(legacy.maxGuests, 100);
+    const capped = await createEvent(instance, { title: 'Capped', maxGuests: 2 });
+    const off = await createEvent(instance, { title: 'Off', maxGuests: 0 });
+    assert.equal(capped.maxGuests, 2);
+    assert.equal(off.maxGuests, 0);
+    const send = (event, guests) => instance.post({ ...valid, eventId: event.id, event: event.title, guests });
+    assert.equal((await send(capped, 2)).status, 200);
+    assert.equal((await send(capped, 3)).status, 400);
+    assert.equal((await send(off, 1)).status, 400);
+    assert.equal((await send(off, 0)).status, 200);
+    assert.equal((await send(legacy, 50)).status, 200);
+    for (const maxGuests of [-1, 101, 1.5, '3']) {
+        assert.equal((await instance.post({ ...invitation, maxGuests }, 'valid-session')).status, 400);
+    }
+    const kept = await createEvent(instance, { id: capped.id, title: 'Capped' });
+    assert.equal(kept.maxGuests, 2, 'Omitting maxGuests keeps the saved value');
 });
 
 test('event-bound submissions reject mismatches and return only that event’s routing with a canonical receipt', async () => {
@@ -441,8 +462,10 @@ function browser({ page = 'index', storageFails = false, saved, failSave = false
     if (page === 'admin') {
         node('password').value = 'test-only-password';
         node('invitationForm').elements = Object.fromEntries(
-            ['id', 'title', 'text', 'whatsapp', 'sms', 'invitesSent', 'eventType', 'eventBackground', 'eventBanner', 'audioUrl'].map(id => [id, node('editor-' + id)])
+            ['id', 'title', 'text', 'whatsapp', 'sms', 'invitesSent', 'eventType', 'eventBackground', 'eventBanner', 'audioUrl', 'allowGuests', 'maxGuests'].map(id => [id, node('editor-' + id)])
         );
+        node('invitationForm').elements.allowGuests.checked = true;
+        node('invitationForm').elements.maxGuests.value = '10';
     }
     const event = { id: 'Ab3xQ9k', title: 'Saved party', text: '<img src=x>\nSecond line', whatsapp: invitation.whatsapp, sms: invitation.sms };
     if (eventType !== undefined) event.eventType = eventType;
