@@ -72,6 +72,75 @@
         return table.length > 1 ? table : null;
     }
 
+    // On-screen totals: headcount and how many of each dish, per event, counting every plate for Yes and Maybe replies.
+    function summary(replies) {
+        var result = { replied: replies.length, yes: 0, maybe: 0, no: 0, peopleYes: 0, peopleMaybe: 0, courses: [] };
+        var courseMap = new Map();
+        replies.forEach(function (reply) {
+            if (reply.attending === 'yes') { result.yes++; result.peopleYes += 1 + (reply.guests || 0); }
+            else if (reply.attending === 'maybe') { result.maybe++; result.peopleMaybe += 1 + (reply.guests || 0); }
+            else { result.no++; return; }
+            [reply.menu || []].concat(reply.guestMenus || []).forEach(function (menu) {
+                menu.forEach(function (item) {
+                    if (!courseMap.has(item.course)) {
+                        var course = { course: item.course, dishes: [], byDish: new Map() };
+                        courseMap.set(item.course, course);
+                        result.courses.push(course);
+                    }
+                    var entry = courseMap.get(item.course);
+                    if (!entry.byDish.has(item.choice)) {
+                        var dish = { dish: item.choice, yes: 0, maybe: 0, total: 0 };
+                        entry.byDish.set(item.choice, dish);
+                        entry.dishes.push(dish);
+                    }
+                    var counts = entry.byDish.get(item.choice);
+                    counts[reply.attending]++;
+                    counts.total++;
+                });
+            });
+        });
+        result.courses.forEach(function (course) { delete course.byDish; });
+        return result;
+    }
+
+    function element(tag, text, parent) {
+        var node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        if (parent) parent.appendChild(node);
+        return node;
+    }
+
+    // Fills a container with one totals block per event.
+    function renderTotals(container, replies) {
+        container.replaceChildren();
+        var groups = new Map();
+        replies.forEach(function (reply) {
+            var key = reply.eventId || 'unassigned';
+            if (!groups.has(key)) groups.set(key, { title: reply.event || key, replies: [] });
+            groups.get(key).replies.push(reply);
+        });
+        if (!groups.size) { element('p', 'No replies yet.', container); return; }
+        groups.forEach(function (group) {
+            var data = summary(group.replies);
+            element('h3', group.title + ' — totals', container);
+            element('p', data.replied + ' replied · ' + data.yes + ' going · ' + data.maybe + ' maybe · ' + data.no + ' not going. ' +
+                'People confirmed (including additional guests): ' + data.peopleYes +
+                (data.peopleMaybe ? ' · plus ' + data.peopleMaybe + ' if all maybes come' : '') + '.', container);
+            if (!data.courses.length) element('p', 'No meal choices recorded.', container);
+            data.courses.forEach(function (course) {
+                var table = element('table', undefined, container);
+                table.className = 'host-table';
+                var head = element('tr', undefined, element('thead', undefined, table));
+                [course.course, 'Going', 'Maybe', 'Total'].forEach(function (label) { element('th', label, head); });
+                var body = element('tbody', undefined, table);
+                course.dishes.forEach(function (dish) {
+                    var row = element('tr', undefined, body);
+                    [dish.dish, dish.yes, dish.maybe, dish.total].forEach(function (value) { element('td', String(value), row); });
+                });
+            });
+        });
+    }
+
     function csv(replies) {
         return '\ufeff' + rows(replies).map(function (row) {
             return row.map(function (value) {
@@ -232,5 +301,5 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
-    window.RSVPExport = { csv: csv, workbook: workbook, download: download };
+    window.RSVPExport = { csv: csv, workbook: workbook, download: download, summary: summary, renderTotals: renderTotals };
 })();
