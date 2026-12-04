@@ -440,10 +440,10 @@ export async function onRequestPost({ request, env }) {
     if (guestNames.length) response.guestNames = guestNames;
     if (invitation && invitation.menu && invitation.menu.length) {
       const menu = normalizeChoices(invitation.menu, body.menu, body.attending !== 'no');
-      if (!menu) return reply({ success: false, error: 'Please choose one option for every course on the menu.' }, 400);
+      if (!menu) return reply({ success: false, error: 'Please choose one option, or No thanks, for every course on the menu.' }, 400);
       response.menu = body.attending === 'no' ? [] : menu;
       const guestMenus = normalizeGuestMenus(invitation.menu, body.guestMenus, body.guests, body.attending !== 'no');
-      if (!guestMenus) return reply({ success: false, error: 'Please choose one option for every course for each additional guest.' }, 400);
+      if (!guestMenus) return reply({ success: false, error: 'Please choose one option, or No thanks, for every course for each additional guest.' }, 400);
       if (guestMenus.length) response.guestMenus = guestMenus;
     }
     response.createdAt = new Date().toISOString();

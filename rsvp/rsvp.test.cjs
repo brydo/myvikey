@@ -2117,6 +2117,15 @@ test('guest names are optional, trimmed and must match the guest count', () => {
     assert.equal(normalizeGuestNames([5], 1), null);
 });
 
+test('a guest can skip any course with No thanks, which hosts cannot use as a dish name', () => {
+    const { normalizeChoices, normalizeMenu } = runInNewContext(idsSource + '\n({ normalizeChoices, normalizeMenu })');
+    const menu = [{ course: 'Starter', options: ['Soup'] }, { course: 'Main', options: ['Beef'] }];
+    const picks = [{ course: 'Starter', choice: 'No thanks' }, { course: 'Main', choice: 'Beef' }];
+    assert.equal(JSON.stringify(normalizeChoices(menu, picks, true)), JSON.stringify(picks));
+    assert.equal(normalizeChoices(menu, [picks[1]], true), null);
+    assert.equal(normalizeMenu([{ course: 'Starter', options: ['no THANKS'] }]), null);
+});
+
 test('guest menus must match the guest count and menu', () => {
     const { normalizeGuestMenus } = runInNewContext(idsSource + '\n({ normalizeGuestMenus })');
     const menu = [{ course: 'Main', options: ['Gammon', 'Turkey'] }];
