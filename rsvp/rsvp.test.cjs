@@ -2128,6 +2128,20 @@ test('guest names are optional, trimmed and must match the guest count', () => {
     assert.equal(normalizeGuestNames([5], 1), null);
 });
 
+test('on-screen totals count every plate for Yes and Maybe replies and ignore declines', () => {
+    const pick = (starter, main) => [{ course: 'Starter', choice: starter }, { course: 'Main', choice: main }];
+    const data = JSON.parse(JSON.stringify(exporter().summary([
+        { attending: 'yes', guests: 1, menu: pick('Soup', 'Beef'), guestMenus: [pick('Soup', 'No thanks')] },
+        { attending: 'maybe', guests: 0, menu: pick('Pate', 'Beef') },
+        { attending: 'no', guests: 0 }
+    ])));
+    assert.equal(data.peopleYes, 2);
+    assert.equal(data.peopleMaybe, 1);
+    assert.equal(data.no, 1);
+    assert.deepEqual(data.courses[0].dishes, [{ dish: 'Soup', yes: 2, maybe: 0, total: 2 }, { dish: 'Pate', yes: 0, maybe: 1, total: 1 }]);
+    assert.deepEqual(data.courses[1].dishes.map(dish => [dish.dish, dish.total]), [['Beef', 2], ['No thanks', 1]]);
+});
+
 test('a guest can skip any course with No thanks, which hosts cannot use as a dish name', () => {
     const { normalizeChoices, normalizeMenu } = runInNewContext(idsSource + '\n({ normalizeChoices, normalizeMenu })');
     const menu = [{ course: 'Starter', options: ['Soup'] }, { course: 'Main', options: ['Beef'] }];

@@ -35,11 +35,13 @@
                 <button id="hostPrint" class="rsvp-btn" type="button">Print</button>
                 <button id="hostCsv" class="rsvp-btn" type="button">Download (.csv)</button>
                 <button id="hostXlsx" class="rsvp-btn" type="button">Download (.xlsx)</button>
+                <button id="hostTotals" class="rsvp-btn" type="button">Show meal sheet</button>
                 <button id="hostLogout" class="rsvp-btn" type="button">Sign out</button>
             </div>
             <section id="hostResults" class="rsvp-section" hidden>
                 <h2 id="hostTitle"></h2>
                 <p id="hostSummary" role="status"></p>
+                <div id="hostTotalsBox" aria-live="polite"></div>
                 <table class="host-table">
                     <thead><tr><th>Name</th><th>Reply</th><th>Guests</th><th>Menu</th><th>Notes</th></tr></thead>
                     <tbody id="hostRows"></tbody>

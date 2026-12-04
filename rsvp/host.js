@@ -45,6 +45,7 @@ import './theme-client.js';
         cursor = '';
         loadVersion++;
         $('hostRows').replaceChildren();
+        $('hostTotalsBox').replaceChildren();
         $('hostResults').hidden = true;
         $('hostActions').hidden = true;
         $('more').hidden = true;
@@ -158,6 +159,19 @@ import './theme-client.js';
     $('more').addEventListener('click', function () { load(true); });
     $('hostPrint').addEventListener('click', async function () {
         try { await everything(); render(); window.print(); } catch (error) { status(error.message || 'Unable to print.', true); }
+    });
+    $('hostTotals').addEventListener('click', async function () {
+        var session = token;
+        $('hostTotals').disabled = true;
+        $('hostTotalsBox').textContent = 'Counting every reply…';
+        try {
+            var all = await everything();
+            if (token !== session) return;
+            window.RSVPExport.renderTotals($('hostTotalsBox'), all);
+            status('');
+        } catch (error) {
+            $('hostTotalsBox').textContent = 'Unable to count replies.';
+        } finally { $('hostTotals').disabled = false; }
     });
     $('hostCsv').addEventListener('click', function () { download('csv'); });
     $('hostXlsx').addEventListener('click', function () { download('xlsx'); });

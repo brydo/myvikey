@@ -1208,12 +1208,30 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
     }
 
     function filterReplies() {
+        document.getElementById('mealTotals').replaceChildren();
         document.getElementById('exportEvent').disabled = !replyEvent.value;
         load(false);
     }
     replyEvent.addEventListener('change', filterReplies);
     document.getElementById('exportEvent').addEventListener('click', function () {
         if (replyEvent.value) exportReplies(replyEvent.value);
+    });
+    document.getElementById('showTotals').addEventListener('click', async function () {
+        var session = token;
+        if (!session) return;
+        var box = document.getElementById('mealTotals');
+        var button = document.getElementById('showTotals');
+        button.disabled = true;
+        box.textContent = 'Counting every reply…';
+        try {
+            var all = await collect('list', session, replyEvent.value);
+            if (token !== session) return;
+            window.RSVPExport.renderTotals(box, all);
+        } catch (error) {
+            if (token !== session) return;
+            if (error.status === 401) logout();
+            box.textContent = error.message || 'Unable to count replies.';
+        } finally { button.disabled = false; }
     });
     document.getElementById('downloadCsv').addEventListener('click', function () { exportReplies(replyEvent.value, 'csv'); });
     document.getElementById('downloadXlsx').addEventListener('click', function () { exportReplies(replyEvent.value, 'xlsx'); });
