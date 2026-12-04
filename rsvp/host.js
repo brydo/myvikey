@@ -53,6 +53,17 @@ import './theme-client.js';
         applyTheme(pathTheme());
     }
 
+    function guestsText(reply) {
+        var count = Math.max((reply.guestNames || []).length, (reply.guestMenus || []).length);
+        var parts = [];
+        for (var index = 0; index < count; index++) {
+            var name = (reply.guestNames || [])[index] || 'Guest ' + (index + 1);
+            var meal = ((reply.guestMenus || [])[index] || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; ');
+            parts.push(meal ? name + ' - ' + meal : name);
+        }
+        return parts.join(' | ');
+    }
+
     function render() {
         var count = function (value) { return replies.filter(function (reply) { return reply.attending === value; }).length; };
         $('hostTitle').textContent = invitation.title;
@@ -65,7 +76,8 @@ import './theme-client.js';
         replies.forEach(function (reply) {
             var row = document.createElement('tr');
             [reply.name, labels[reply.attending] || 'Not going', reply.guests || 0,
-                (reply.menu || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; '), reply.notes || ''].forEach(function (value) {
+                [(reply.menu || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; '), guestsText(reply)]
+                    .filter(Boolean).join(' | '), reply.notes || ''].forEach(function (value) {
                 var cell = document.createElement('td');
                 cell.textContent = value;
                 row.appendChild(cell);

@@ -32,7 +32,7 @@
             ['Event', response.event, 'eventLabel'],
             ['Attending', attendingText(response.attending), 'attendingLabel'],
             ['Guests', response.guests, 'guestsLabel'],
-            ['Menu', menuText(response.menu), 'receiptMenuLabel'],
+            ['Menu', fullMenuText(response), 'receiptMenuLabel'],
             ['Notes', response.notes || '—', 'receiptNotesLabel']
         ].filter(function (field) { return field[2] !== 'receiptMenuLabel' || field[1]; }).forEach(function (field) {
             var label = document.createElement('dt');
@@ -50,6 +50,19 @@
         if (window.RSVPThemes) window.RSVPThemes.apply(card, response.eventType);
     }
 
+    function guestsText(reply) {
+        var count = Math.max((reply.guestNames || []).length, (reply.guestMenus || []).length);
+        var parts = [];
+        for (var index = 0; index < count; index++) {
+            var name = (reply.guestNames || [])[index] || 'Guest ' + (index + 1);
+            var meal = ((reply.guestMenus || [])[index] || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; ');
+            parts.push(meal ? name + ' - ' + meal : name);
+        }
+        return parts.join(' | ');
+    }
+    function fullMenuText(response) {
+        return [menuText(response.menu), guestsText(response)].filter(Boolean).join(' | ');
+    }
     function menuText(menu) {
         return (menu || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; ');
     }
@@ -59,7 +72,7 @@
         var message = 'RSVP\nName: ' + response.name + '\nEvent: ' + response.event +
             '\nAttending: ' + attendingText(response.attending) +
             '\nGuests (additional): ' + response.guests +
-            (menuText(response.menu) ? '\nMenu: ' + menuText(response.menu) : '') + '\nNotes: ' + (response.notes || '—');
+            (fullMenuText(response) ? '\nMenu: ' + fullMenuText(response) : '') + '\nNotes: ' + (response.notes || '—');
         var links = [];
         if (typeof organiser.whatsapp === 'string' && /^\+[1-9]\d{7,14}$/.test(organiser.whatsapp)) {
             links.push({ label: copy(response.eventType, 'whatsappLabel', 'Send via WhatsApp'), copyKey: 'whatsappLabel', href: 'https://wa.me/' +

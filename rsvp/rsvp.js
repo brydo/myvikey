@@ -1,7 +1,7 @@
 import './theme-client.js';
 import { invitationId, invitationPath } from './invitation-id.js';
 import { safeAudioUrl, safeBackground } from './themes.js';
-import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
+import { normalizeMenu, choicesText, guestsText, MENU_MAX_COURSES } from './menu.js';
 
 (function () {
     'use strict';
@@ -177,10 +177,30 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
         var guests = form.elements.guests;
         var menuFieldset = document.getElementById('menuChoices');
         var menuCourses = document.getElementById('menuCourses');
-        function renderMenuChoices(menu) {
-            menuCourses.replaceChildren();
-            menuFieldset.hidden = !menu.length;
-            menu.forEach(function (course, index) {
+        var guestDetails = document.getElementById('guestDetails');
+        var guestPlates = document.getElementById('guestPlates');
+        var currentMenu = [];
+        function buildPlate(plate, title) {
+            var box = document.createElement('div');
+            box.className = 'menu-plate';
+            box.dataset.plate = String(plate);
+            var heading = document.createElement('h3');
+            heading.textContent = title;
+            box.appendChild(heading);
+            if (plate > 0) {
+                var nameLabel = document.createElement('label');
+                nameLabel.textContent = 'Name';
+                var nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.className = 'guest-name';
+                nameInput.maxLength = 100;
+                nameInput.placeholder = 'Guest ' + plate;
+                nameInput.disabled = attending.value === 'no';
+                nameLabel.appendChild(document.createElement('br'));
+                nameLabel.appendChild(nameInput);
+                box.appendChild(nameLabel);
+            }
+            currentMenu.forEach(function (course, index) {
                 var group = document.createElement('fieldset');
                 group.className = 'menu-course';
                 var legend = document.createElement('legend');
@@ -191,17 +211,43 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
                     label.className = 'menu-option';
                     var radio = document.createElement('input');
                     radio.type = 'radio';
-                    radio.name = 'menuCourse' + index;
+                    radio.name = 'menuPlate' + plate + 'Course' + index;
                     radio.value = option;
                     radio.required = attending.value !== 'no';
+                    radio.disabled = attending.value === 'no';
                     radio.dataset.course = course.course;
                     label.appendChild(radio);
                     label.appendChild(document.createTextNode(' ' + option));
                     group.appendChild(label);
                 });
-                menuCourses.appendChild(group);
+                box.appendChild(group);
             });
+            return box;
         }
+        // One block per additional guest (name, plus meal choices when there is a menu); entries are kept when the count changes.
+        function syncGuestPlates() {
+            var wanted = attending.value === 'no' ? 0 : Math.min(Math.max(Math.floor(Number(guests.value)) || 0, 0), 100);
+            var plates = guestPlates.querySelectorAll('.menu-plate');
+            for (var i = plates.length; i > wanted; i--) plates[i - 1].remove();
+            for (var n = plates.length + 1; n <= wanted; n++) {
+                guestPlates.appendChild(buildPlate(n, 'Guest ' + n));
+            }
+            guestDetails.hidden = wanted === 0;
+        }
+        function renderMenuChoices(menu) {
+            currentMenu = menu;
+            menuCourses.replaceChildren();
+            guestPlates.replaceChildren();
+            menuFieldset.hidden = !menu.length;
+            if (menu.length) menuCourses.appendChild(buildPlate(0, 'Your meal'));
+            syncGuestPlates();
+        }
+        function readPlate(box) {
+            return Array.from(box.querySelectorAll('input[type="radio"]')).filter(function (radio) {
+                return radio.checked;
+            }).map(function (radio) { return { course: radio.dataset.course, choice: radio.value }; });
+        }
+        guests.addEventListener('input', syncGuestPlates);
         attending.addEventListener('change', function () {
             guests.disabled = attending.value === 'no';
             if (guests.disabled) guests.value = '0';
@@ -209,6 +255,11 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
                 radio.disabled = attending.value === 'no';
                 radio.required = attending.value !== 'no';
                 if (radio.disabled) radio.checked = false;
+            });
+            syncGuestPlates();
+            guestPlates.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+                radio.disabled = attending.value === 'no';
+                radio.required = attending.value !== 'no';
             });
         });
         form.addEventListener('submit', async function (event) {
@@ -226,10 +277,11 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
                 guests: Number(guests.value),
                 notes: form.elements.notes.value.trim()
             };
-            if (!menuFieldset.hidden) {
-                response.menu = Array.from(menuCourses.querySelectorAll('input[type="radio"]')).filter(function (radio) {
-                    return radio.checked;
-                }).map(function (radio) { return { course: radio.dataset.course, choice: radio.value }; });
+            if (!menuFieldset.hidden) response.menu = readPlate(menuCourses);
+            var guestBoxes = Array.from(guestPlates.querySelectorAll('.menu-plate'));
+            if (guestBoxes.length) {
+                response.guestNames = guestBoxes.map(function (box) { return box.querySelector('.guest-name').value.trim(); });
+                if (!menuFieldset.hidden) response.guestMenus = guestBoxes.map(readPlate);
             }
             try {
                 var data = await post('/api/rsvp', Object.assign({ action: 'submit' }, response), null, guestToken(invitation.id));
@@ -1293,6 +1345,11 @@ import { normalizeMenu, choicesText, MENU_MAX_COURSES } from './menu.js';
                     var menuLine = document.createElement('p');
                     menuLine.textContent = 'Menu: ' + choicesText(response.menu);
                     line.appendChild(menuLine);
+                }
+                if (guestsText(response)) {
+                    var guestMenuLine = document.createElement('p');
+                    guestMenuLine.textContent = 'Guests: ' + guestsText(response);
+                    line.appendChild(guestMenuLine);
                 }
                 var notes = document.createElement('p');
                 notes.textContent = 'Notes: ' + (response.notes || '—');
