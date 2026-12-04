@@ -2095,6 +2095,40 @@ test('menu choices export as one column per course in CSV, with catering totals 
     assert.ok(text.includes('<c t="inlineStr"><is><t xml:space="preserve">Soup</t></is></c><c><v>1</v></c><c><v>1</v></c><c><v>2</v></c>'));
 });
 
+test('additional guests choose their own meals and count in the catering totals', async () => {
+    const menu = (starter, main) => [{ course: 'Starter', choice: starter }, { course: 'Main', choice: main }];
+    const replies = [
+        { ...valid, eventId: 'one', guests: 2, menu: menu('Soup', 'Gammon'), guestNames: ['Sam', ''], guestMenus: [menu('Soup', 'Turkey'), menu('Pate', 'Turkey')] }
+    ];
+    const csv = exporter().csv(replies).split('\r\n');
+    assert.ok(csv[0].includes('"Main","Guest names and meals"'));
+    assert.ok(csv[1].includes('Sam - Starter: Soup; Main: Turkey | Guest 2 - Starter: Pate; Main: Turkey'));
+    const text = Buffer.from(await exporter().workbook([{ id: 'one', title: 'Dinner' }], replies).arrayBuffer()).toString('latin1');
+    assert.ok(text.includes('<t xml:space="preserve">Turkey</t></is></c><c><v>2</v></c><c><v>0</v></c><c><v>2</v></c>'));
+    assert.ok(text.includes('<t xml:space="preserve">Soup</t></is></c><c><v>2</v></c>'));
+});
+
+test('guest names are optional, trimmed and must match the guest count', () => {
+    const { normalizeGuestNames } = runInNewContext(idsSource + '\n({ normalizeGuestNames })');
+    assert.equal(JSON.stringify(normalizeGuestNames([' Sam ', ''], 2)), JSON.stringify(['Sam', '']));
+    assert.equal(normalizeGuestNames(['', ' '], 2).length, 0);
+    assert.equal(normalizeGuestNames(undefined, 2).length, 0);
+    assert.equal(normalizeGuestNames(['Sam'], 2), null);
+    assert.equal(normalizeGuestNames([5], 1), null);
+});
+
+test('guest menus must match the guest count and menu', () => {
+    const { normalizeGuestMenus } = runInNewContext(idsSource + '\n({ normalizeGuestMenus })');
+    const menu = [{ course: 'Main', options: ['Gammon', 'Turkey'] }];
+    const pick = choice => [{ course: 'Main', choice }];
+    assert.equal(JSON.stringify(normalizeGuestMenus(menu, [pick('Turkey')], 1, true)), JSON.stringify([pick('Turkey')]));
+    assert.equal(normalizeGuestMenus(menu, [pick('Turkey')], 2, true), null);
+    assert.equal(normalizeGuestMenus(menu, [pick('Fish')], 1, true), null);
+    assert.equal(normalizeGuestMenus(menu, [[]], 1, true), null);
+    assert.equal(normalizeGuestMenus(menu, undefined, 0, true).length, 0);
+    assert.equal(normalizeGuestMenus([], undefined, 3, true).length, 0);
+});
+
 test('CSV quotes Unicode, commas and newlines, includes timestamps and neutralises spreadsheet formulas', () => {
     const csv = exporter().csv([{ name: '=1+1', event: 'Tea, "cake"', attending: 'yes', guests: 2,
         notes: 'Zoë\nhello', eventId: 'event-1', createdAt: '2026-10-24T12:00:00.000Z' }]);

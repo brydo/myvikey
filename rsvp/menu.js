@@ -50,3 +50,46 @@ export function normalizeChoices(menu, choices, required) {
 export function choicesText(menu) {
   return (menu || []).map(item => item.course + ': ' + item.choice).join('; ');
 }
+
+// Validates one menu per additional guest; returns [[{course, choice}]] or null.
+export function normalizeGuestMenus(menu, guestMenus, guests, required) {
+  if (!menu.length || guests === 0) return [];
+  if (guestMenus === undefined || guestMenus === null) guestMenus = [];
+  if (!Array.isArray(guestMenus) || guestMenus.length !== guests) return required ? null : [];
+  const result = [];
+  for (const choices of guestMenus) {
+    const clean = normalizeChoices(menu, choices, required);
+    if (!clean) return null;
+    result.push(clean);
+  }
+  return result;
+}
+
+// Every plate a reply orders: the respondent's own, then each additional guest's.
+export function allMenus(reply) {
+  return [reply.menu || []].concat(reply.guestMenus || []);
+}
+
+// Cleans optional guest names to one string per additional guest; returns [] when none were given, or null if invalid.
+export function normalizeGuestNames(names, guests) {
+  if (names === undefined || names === null) return [];
+  if (!Array.isArray(names) || names.length !== guests) return null;
+  const clean = [];
+  for (const name of names) {
+    if (typeof name !== 'string' || name.trim().length > 100) return null;
+    clean.push(name.trim());
+  }
+  return clean.some(Boolean) ? clean : [];
+}
+
+// "Sam - Starter: Soup; Main: Turkey | Guest 2 - ..." for a reply's additional guests.
+export function guestsText(reply) {
+  const count = Math.max((reply.guestNames || []).length, (reply.guestMenus || []).length);
+  const parts = [];
+  for (let index = 0; index < count; index++) {
+    const name = (reply.guestNames || [])[index] || 'Guest ' + (index + 1);
+    const meal = choicesText((reply.guestMenus || [])[index]);
+    parts.push(meal ? name + ' - ' + meal : name);
+  }
+  return parts.join(' | ');
+}

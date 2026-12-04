@@ -23,33 +23,47 @@
         return names;
     }
 
-    // Menu choices get one column per course, placed after Additional Guests.
+    function guestsText(reply) {
+        var count = Math.max((reply.guestNames || []).length, (reply.guestMenus || []).length);
+        var parts = [];
+        for (var index = 0; index < count; index++) {
+            var name = (reply.guestNames || [])[index] || 'Guest ' + (index + 1);
+            var meal = ((reply.guestMenus || [])[index] || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; ');
+            parts.push(meal ? name + ' - ' + meal : name);
+        }
+        return parts.join(' | ');
+    }
+
+    // Menu choices get one column per course, then a column for additional guests' names and meals, placed after Additional Guests.
     function rows(replies) {
         var courses = courseNames(replies);
+        var hasGuestDetails = replies.some(function (reply) { return guestsText(reply); });
+        var columns = hasGuestDetails ? courses.concat('Guest names and meals') : courses;
         function withCourses(row, values) { return row.slice(0, 4).concat(values, row.slice(4)); }
-        return [withCourses(headers, courses)].concat(replies.map(function (reply) {
+        return [withCourses(headers, columns)].concat(replies.map(function (reply) {
             var chosen = courses.map(function (course) {
                 var item = (reply.menu || []).filter(function (entry) { return entry.course === course; })[0];
                 return item ? item.choice : '';
             });
+            if (hasGuestDetails) chosen.push(guestsText(reply));
             return withCourses([reply.name, reply.event, reply.attending === 'yes' ? 'Yes' : reply.attending === 'maybe' ? 'Maybe' : 'No',
                 reply.guests, reply.notes || '', reply.eventId || '', ukDateTime(reply.createdAt)], chosen);
         }));
     }
 
-    // Catering totals: how many of each dish, counting guests who said Yes or Maybe.
+    // Catering totals: how many of each dish, counting every plate (respondent and additional guests) for Yes or Maybe replies.
     function menuTotals(groups) {
         var table = [['Event', 'Course', 'Dish', 'Going', 'Maybe', 'Total']];
         groups.forEach(function (group) {
             var counts = new Map();
             group.replies.forEach(function (reply) {
-                (reply.menu || []).forEach(function (item) {
+                [reply.menu || []].concat(reply.guestMenus || []).forEach(function (menu) { menu.forEach(function (item) {
                     var key = item.course + '\u0000' + item.choice;
                     if (!counts.has(key)) counts.set(key, { course: item.course, dish: item.choice, yes: 0, maybe: 0 });
                     var entry = counts.get(key);
                     if (reply.attending === 'yes') entry.yes++;
                     else if (reply.attending === 'maybe') entry.maybe++;
-                });
+                }); });
             });
             counts.forEach(function (entry) {
                 table.push([group.title, entry.course, entry.dish, entry.yes, entry.maybe, entry.yes + entry.maybe]);

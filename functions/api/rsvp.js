@@ -1,6 +1,6 @@
 import { validateSession, hashPassword, verifyPassword, generateSessionToken, checkRateLimit, recordFailedAttempt } from '../lib/auth.js';
 import { eventTypes, theme, normalizeAppearance, validateAppearance, styleIssues, safeBackground, safeAudioUrl, normalizeBranding, validateBranding } from '../../rsvp/themes.js';
-import { normalizeMenu, normalizeChoices } from '../../rsvp/menu.js';
+import { normalizeMenu, normalizeChoices, normalizeGuestMenus, normalizeGuestNames } from '../../rsvp/menu.js';
 import { validInvitationId, invitationId, generateInvitationId } from '../../rsvp/invitation-id.js';
 
 const PREFIX = 'rsvp:';
@@ -322,8 +322,8 @@ export async function onRequestPost({ request, env }) {
       const records = await Promise.all(page.keys.map(key => env.FORM_SUBMISSIONS.get(key.name)));
       const responses = records.map(raw => raw ? JSON.parse(raw) : null)
         .filter(item => item && item.eventId === host.id)
-        .map(({ name, event, attending, guests, notes, menu = [], createdAt }) => ({
-          name, event, attending, guests, notes: notes || '', ...(menu.length ? { menu } : {}), createdAt, eventId: host.id
+        .map(({ name, event, attending, guests, notes, menu = [], guestMenus = [], guestNames = [], createdAt }) => ({
+          name, event, attending, guests, notes: notes || '', ...(menu.length ? { menu } : {}), ...(guestMenus.length ? { guestMenus } : {}), ...(guestNames.length ? { guestNames } : {}), createdAt, eventId: host.id
         }));
       const { title, eventType, invitesSent = 0 } = host.invitation;
       return reply({
@@ -435,10 +435,16 @@ export async function onRequestPost({ request, env }) {
     }
     response.attending = body.attending;
     response.guests = body.guests;
+    const guestNames = body.attending === 'no' ? [] : normalizeGuestNames(body.guestNames, body.guests);
+    if (!guestNames) return reply({ success: false, error: 'Provide one name of up to 100 characters for each additional guest.' }, 400);
+    if (guestNames.length) response.guestNames = guestNames;
     if (invitation && invitation.menu && invitation.menu.length) {
       const menu = normalizeChoices(invitation.menu, body.menu, body.attending !== 'no');
       if (!menu) return reply({ success: false, error: 'Please choose one option for every course on the menu.' }, 400);
       response.menu = body.attending === 'no' ? [] : menu;
+      const guestMenus = normalizeGuestMenus(invitation.menu, body.guestMenus, body.guests, body.attending !== 'no');
+      if (!guestMenus) return reply({ success: false, error: 'Please choose one option for every course for each additional guest.' }, 400);
+      if (guestMenus.length) response.guestMenus = guestMenus;
     }
     response.createdAt = new Date().toISOString();
     if (invitation) {
