@@ -1180,7 +1180,7 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
         return items;
     }
 
-    async function exportReplies(eventId) {
+    async function exportReplies(eventId, format) {
         var session = token;
         if (!session) return;
         var allButton = document.getElementById('exportAll');
@@ -1191,10 +1191,12 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
             var savedEvents = await collect('list-invitations', session);
             var replies = await collect('list', session, eventId);
             if (token !== session) return;
-            if (eventId) {
-                window.RSVPExport.download(window.RSVPExport.csv(replies), 'rsvp-' + eventId + '.csv', 'text/csv;charset=utf-8');
+            format = format || (eventId ? 'csv' : 'xlsx');
+            if (format === 'csv') {
+                window.RSVPExport.download(window.RSVPExport.csv(replies), 'rsvp-' + (eventId || 'all-events') + '.csv', 'text/csv;charset=utf-8');
             } else {
-                window.RSVPExport.download(window.RSVPExport.workbook(savedEvents, replies), 'rsvp-all-events.xlsx',
+                var shown = eventId ? savedEvents.filter(function (event) { return event.id === eventId; }) : savedEvents;
+                window.RSVPExport.download(window.RSVPExport.workbook(shown, replies), 'rsvp-' + (eventId || 'all-events') + '.xlsx',
                     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
             }
             status('Export downloaded.');
@@ -1213,6 +1215,8 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
     document.getElementById('exportEvent').addEventListener('click', function () {
         if (replyEvent.value) exportReplies(replyEvent.value);
     });
+    document.getElementById('downloadCsv').addEventListener('click', function () { exportReplies(replyEvent.value, 'csv'); });
+    document.getElementById('downloadXlsx').addEventListener('click', function () { exportReplies(replyEvent.value, 'xlsx'); });
     document.getElementById('exportAll').addEventListener('click', function () { exportReplies(); });
 
     async function refresh() {
