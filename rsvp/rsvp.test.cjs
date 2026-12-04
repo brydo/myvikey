@@ -2042,6 +2042,17 @@ test('exports collect every reply page, isolate CSV events, include legacy recor
     assert.equal(app.downloads[1].filename, 'rsvp-all-events.xlsx');
     assert.equal(app.downloads[1].content.events.length, 1);
     assert.equal(app.downloads[1].content.replies.length, 3);
+    app.nodes.events.children[0].children[7].click();
+    await app.tick();
+    app.nodes.downloadXlsx.handlers.click();
+    await app.tick();
+    assert.equal(app.downloads[2].filename, 'rsvp-' + id + '.xlsx');
+    assert.equal(app.downloads[2].content.events.length, 1);
+    assert.ok(app.downloads[2].content.replies.every(reply => reply.eventId === id));
+    app.nodes.downloadCsv.handlers.click();
+    await app.tick();
+    assert.equal(app.downloads[3].filename, 'rsvp-' + id + '.csv');
+    app.downloads.length = 2;
     app.nodes.logout.handlers.click();
     app.nodes.exportAll.handlers.click();
     await app.tick();
