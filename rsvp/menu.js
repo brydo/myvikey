@@ -1,6 +1,8 @@
 export const MENU_MAX_COURSES = 8;
 export const MENU_MAX_OPTIONS = 12;
 const NAME_MAX = 60;
+// Every course also offers this, so a guest can skip a course without being blocked.
+export const NO_CHOICE = 'No thanks';
 
 // Accepts [{ course, options: [] }]; returns a clean copy, or null if invalid.
 export function normalizeMenu(value) {
@@ -18,7 +20,7 @@ export function normalizeMenu(value) {
     for (const option of item.options) {
       if (typeof option !== 'string') return null;
       const text = option.trim();
-      if (!text || text.length > NAME_MAX || options.includes(text)) return null;
+      if (!text || text.length > NAME_MAX || options.includes(text) || text.toLowerCase() === NO_CHOICE.toLowerCase()) return null;
       options.push(text);
     }
     if (options.length < 1) return null;
@@ -40,7 +42,7 @@ export function normalizeChoices(menu, choices, required) {
       if (required) return null;
       continue;
     }
-    if (!course.options.includes(choice)) return null;
+    if (choice !== NO_CHOICE && !course.options.includes(choice)) return null;
     result.push({ course: course.course, choice });
   }
   if (choices.some(choice => !choice || !menu.some(course => course.course === choice.course))) return null;

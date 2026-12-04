@@ -1,7 +1,7 @@
 import './theme-client.js';
 import { invitationId, invitationPath } from './invitation-id.js';
 import { safeAudioUrl, safeBackground } from './themes.js';
-import { normalizeMenu, choicesText, guestsText, MENU_MAX_COURSES } from './menu.js';
+import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } from './menu.js';
 
 (function () {
     'use strict';
@@ -206,7 +206,7 @@ import { normalizeMenu, choicesText, guestsText, MENU_MAX_COURSES } from './menu
                 var legend = document.createElement('legend');
                 legend.textContent = course.course;
                 group.appendChild(legend);
-                course.options.forEach(function (option) {
+                course.options.concat(NO_CHOICE).forEach(function (option) {
                     var label = document.createElement('label');
                     label.className = 'menu-option';
                     var radio = document.createElement('input');
