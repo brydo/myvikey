@@ -15,40 +15,51 @@
         return byType.day + '/' + byType.month + '/' + byType.year + ' ' + byType.hour + ':' + byType.minute;
     }
 
-    function courseNames(replies) {
-        var names = [];
-        replies.forEach(function (reply) {
-            (reply.menu || []).forEach(function (item) { if (names.indexOf(item.course) < 0) names.push(item.course); });
-        });
-        return names;
-    }
-
-    function guestsText(reply) {
-        var count = Math.max((reply.guestNames || []).length, (reply.guestMenus || []).length);
-        var parts = [];
-        for (var index = 0; index < count; index++) {
-            var name = (reply.guestNames || [])[index] || 'Guest ' + (index + 1);
-            var meal = ((reply.guestMenus || [])[index] || []).map(function (item) { return item.course + ': ' + item.choice; }).join('; ');
-            parts.push(meal ? name + ' - ' + meal : name);
-        }
-        return parts.join(' | ');
-    }
-
-    // Menu choices get one column per course, then a column for additional guests' names and meals, placed after Additional Guests.
     function rows(replies) {
-        var courses = courseNames(replies);
-        var hasGuestDetails = replies.some(function (reply) { return guestsText(reply); });
-        var columns = hasGuestDetails ? courses.concat('Guest names and meals') : courses;
-        function withCourses(row, values) { return row.slice(0, 4).concat(values, row.slice(4)); }
-        return [withCourses(headers, columns)].concat(replies.map(function (reply) {
-            var chosen = courses.map(function (course) {
-                var item = (reply.menu || []).filter(function (entry) { return entry.course === course; })[0];
-                return item ? item.choice : '';
+        var dishes = [];
+        replies.forEach(function (reply) {
+            [reply.menu || []].concat(reply.guestMenus || []).forEach(function (menu) {
+                menu.forEach(function (item) {
+                    if (!dishes.some(function (dish) { return dish.course === item.course && dish.choice === item.choice; })) {
+                        dishes.push({ course: item.course, choice: item.choice });
+                    }
+                });
             });
-            if (hasGuestDetails) chosen.push(guestsText(reply));
-            return withCourses([reply.name, reply.event, reply.attending === 'yes' ? 'Yes' : reply.attending === 'maybe' ? 'Maybe' : 'No',
-                reply.guests, reply.notes || '', reply.eventId || '', ukDateTime(reply.createdAt)], chosen);
-        }));
+        });
+        var table = [['Name', 'Group', 'Event', 'Attending', 'Additional Guests']
+            .concat(dishes.map(function (dish) { return dish.course + ': ' + dish.choice; }),
+                headers.slice(4))];
+        var totals = new Map();
+        replies.forEach(function (reply, index) {
+            var group = 'Group ' + (index + 1);
+            var eventKey = reply.eventId || 'unassigned:' + (reply.event || '');
+            if (!totals.has(eventKey)) totals.set(eventKey, { event: reply.event || eventKey, eventId: reply.eventId || '',
+                yes: dishes.map(function () { return 0; }), maybe: dishes.map(function () { return 0; }) });
+            var eventTotals = totals.get(eventKey);
+            var plates = [{ name: reply.name, menu: reply.menu || [] }];
+            var guestCount = Math.max(reply.guests || 0, (reply.guestNames || []).length, (reply.guestMenus || []).length);
+            for (var n = 0; n < guestCount; n++) {
+                plates.push({ name: (reply.guestNames || [])[n] || 'Guest ' + (n + 1) + ' of ' + reply.name,
+                    menu: (reply.guestMenus || [])[n] || [] });
+            }
+            plates.forEach(function (plate, plateIndex) {
+                var choices = dishes.map(function (dish, dishIndex) {
+                    var selected = plate.menu.some(function (item) { return item.course === dish.course && item.choice === dish.choice; });
+                    if (selected && (reply.attending === 'yes' || reply.attending === 'maybe')) eventTotals[reply.attending][dishIndex]++;
+                    return selected ? 'X' : '';
+                });
+                table.push([plate.name, group, reply.event, reply.attending === 'yes' ? 'Yes' : reply.attending === 'maybe' ? 'Maybe' : 'No',
+                    plateIndex === 0 ? reply.guests : ''].concat(choices,
+                    [plateIndex === 0 ? reply.notes || '' : '', reply.eventId || '', ukDateTime(reply.createdAt)]));
+            });
+        });
+        if (dishes.length) totals.forEach(function (eventTotals) {
+            ['yes', 'maybe'].forEach(function (status) {
+                table.push([status === 'yes' ? 'Confirmed total' : 'Maybe total', '', eventTotals.event, '', '']
+                    .concat(eventTotals[status], ['', eventTotals.eventId, '']));
+            });
+        });
+        return table;
     }
 
     // Catering totals: how many of each dish, counting every plate (respondent and additional guests) for Yes or Maybe replies.
@@ -280,7 +291,7 @@
                 .replace(/^'+|'+$/g, '').slice(0, 31).replace(/'+$/g, '') || 'Event';
             var name = base;
             var suffix = 1;
-            while (used.has(name.toLowerCase()) || name.toLowerCase() === 'history' || name.toLowerCase() === 'summary') {
+            while (used.has(name.toLowerCase()) || name.toLowerCase() === 'history' || name.toLowerCase() === 'summary' || name.toLowerCase() === 'menu totals') {
                 var ending = ' (' + (++suffix) + ')';
                 name = base.slice(0, 31 - ending.length) + ending;
             }

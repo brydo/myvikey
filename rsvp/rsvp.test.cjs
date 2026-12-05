@@ -138,7 +138,7 @@ test('listing is admin-only, scoped to RSVP keys, paginated and never cached', a
 
 function element(tag) {
     return {
-        tag, children: [], attributes: {}, textContent: '', handlers: {}, parentNode: null,
+        tag, children: [], attributes: {}, dataset: {}, textContent: '', handlers: {}, parentNode: null,
         classList: {
             values: new Set(),
             add(value) { this.values.add(value); },
@@ -167,6 +167,7 @@ function element(tag) {
         getAttribute(key) { return this.attributes[key] ?? null; },
         removeAttribute(key) { delete this.attributes[key]; },
         matches(selector) {
+            if (selector.startsWith('.')) return (this.className || '').split(/\s+/).includes(selector.slice(1));
             const attribute = selector.match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
             const value = attribute && (this.attributes[attribute[1]] ?? this[attribute[1]]);
             return attribute ? value !== undefined &&
@@ -856,6 +857,32 @@ test('guest loads safe multiline invitation, reveals prefilled form, saves event
     assert.equal(view.nodes.sendOptions.children.length, 3);
     assert.equal(view.nodes.back.href, ids.invitationPath(app.event.id));
     assert.doesNotMatch(view.nodes.back.href, /Guest|notes|attending/);
+});
+
+test('menu displays respondent name and requires additional guest names only when meals are offered', async () => {
+    const instance = api();
+    const event = await createEvent(instance, { menu: [{ course: 'Main', options: ['Turkey'] }] });
+    const app = browser({ search: '?id=' + event.id, apiPost: (body, token) => instance.post(body, token) });
+    await app.tick();
+    app.nodes.name.value = 'Brian';
+    app.nodes.name.handlers.input();
+    assert.equal(app.nodes.menuCourses.querySelector('h3').textContent, 'Your meal — Brian');
+    app.nodes.attending.value = 'yes';
+    app.nodes.guests.value = '1';
+    app.nodes.guests.handlers.input();
+    const guest = app.nodes.guestPlates.querySelector('.guest-name');
+    assert.equal(guest.required, true);
+    app.nodes.attending.value = 'no';
+    app.nodes.attending.handlers.change();
+    assert.equal(app.nodes.guestPlates.children.length, 0);
+
+    const noMenu = await createEvent(instance);
+    const other = browser({ search: '?id=' + noMenu.id, apiPost: (body, token) => instance.post(body, token) });
+    await other.tick();
+    other.nodes.attending.value = 'yes';
+    other.nodes.guests.value = '1';
+    other.nodes.guests.handlers.input();
+    assert.equal(other.nodes.guestPlates.querySelector('.guest-name').required, false);
 });
 
 test('storage-disabled browser retains reply and channel choices; failed server save does not offer a saved receipt', async () => {
@@ -2090,17 +2117,19 @@ async function unzipStored(blob) {
     return files;
 }
 
-test('menu choices export as one column per course in CSV, with catering totals in the workbook', async () => {
+test('menu choices export as dish columns with separate confirmed and tentative totals', async () => {
     const menu = (starter, main) => [{ course: 'Starter', choice: starter }, { course: 'Main', choice: main }];
     const replies = [
-        { ...valid, eventId: 'one', attending: 'yes', menu: menu('Soup', 'Gammon') },
-        { ...valid, eventId: 'one', name: 'Sam', attending: 'maybe', menu: menu('Soup', 'Turkey') },
-        { ...valid, eventId: 'one', name: 'Pat', attending: 'no' }
+        { ...valid, notes: '', guests: 0, eventId: 'one', attending: 'yes', menu: menu('Soup', 'Gammon') },
+        { ...valid, notes: '', guests: 0, eventId: 'one', name: 'Sam', attending: 'maybe', menu: menu('Soup', 'Turkey') },
+        { ...valid, notes: '', guests: 0, eventId: 'one', name: 'Pat', attending: 'no', menu: menu('Soup', 'Turkey') }
     ];
     const lines = exporter().csv(replies).split('\r\n');
-    assert.equal(lines[0], '\ufeff"Name","Event","Attending","Additional Guests","Starter","Main","Notes","Event ID","Submitted at (UK time)"');
-    assert.ok(lines[1].includes('"Soup","Gammon"'));
-    assert.ok(lines[3].includes('"","",'));
+    assert.equal(lines[0], '\ufeff"Name","Group","Event","Attending","Additional Guests","Starter: Soup","Main: Gammon","Main: Turkey","Notes","Event ID","Submitted at (UK time)"');
+    assert.ok(lines[1].includes('"X","X",""'));
+    assert.ok(lines[2].includes('"X","","X"'));
+    assert.ok(lines[4].includes('"Confirmed total",""," Celebration ","","","1","1","0"'));
+    assert.ok(lines[5].includes('"Maybe total",""," Celebration ","","","1","0","1"'));
     const text = Buffer.from(await exporter().workbook([{ id: 'one', title: 'Dinner' }], replies).arrayBuffer()).toString('latin1');
     assert.ok(text.includes('Menu totals'));
     assert.ok(text.includes('<c t="inlineStr"><is><t xml:space="preserve">Soup</t></is></c><c><v>1</v></c><c><v>1</v></c><c><v>2</v></c>'));
@@ -2109,14 +2138,60 @@ test('menu choices export as one column per course in CSV, with catering totals 
 test('additional guests choose their own meals and count in the catering totals', async () => {
     const menu = (starter, main) => [{ course: 'Starter', choice: starter }, { course: 'Main', choice: main }];
     const replies = [
-        { ...valid, eventId: 'one', guests: 2, menu: menu('Soup', 'Gammon'), guestNames: ['Sam', ''], guestMenus: [menu('Soup', 'Turkey'), menu('Pate', 'Turkey')] }
+        { ...valid, notes: '', eventId: 'one', guests: 2, menu: menu('Soup', 'Gammon'), guestNames: ['Sam', ''], guestMenus: [menu('Soup', 'Turkey'), menu('Pate', 'Turkey')] }
     ];
     const csv = exporter().csv(replies).split('\r\n');
-    assert.ok(csv[0].includes('"Main","Guest names and meals"'));
-    assert.ok(csv[1].includes('Sam - Starter: Soup; Main: Turkey | Guest 2 - Starter: Pate; Main: Turkey'));
-    const text = Buffer.from(await exporter().workbook([{ id: 'one', title: 'Dinner' }], replies).arrayBuffer()).toString('latin1');
+    assert.ok(csv[0].includes('"Starter: Soup","Main: Gammon","Main: Turkey","Starter: Pate"'));
+    assert.ok(csv[1].includes('"X","X","",""'));
+    assert.ok(csv[2].includes('"Sam","Group 1"'));
+    assert.ok(csv[2].includes('"X","","X",""'));
+    assert.ok(csv[3].includes('"Guest 2 of  Alex ","Group 1"'));
+    assert.ok(csv[3].includes('"","","X","X"'));
+    assert.ok(csv[4].includes('"Confirmed total",""," Celebration ","","","2","1","2","1"'));
+    const files = await unzipStored(exporter().workbook([{ id: 'one', title: 'Dinner' }], replies));
+    const eventSheet = files.get('xl/worksheets/sheet1.xml');
+    assert.match(eventSheet, />Sam<\/t>/);
+    assert.match(eventSheet, />Guest 2 of  Alex <\/t>/);
+    assert.match(eventSheet, />Confirmed total<\/t>/);
+    const text = [...files.values()].join('');
     assert.ok(text.includes('<t xml:space="preserve">Turkey</t></is></c><c><v>2</v></c><c><v>0</v></c><c><v>2</v></c>'));
     assert.ok(text.includes('<t xml:space="preserve">Soup</t></is></c><c><v>2</v></c>'));
+});
+
+test('meal submissions require named guests without changing invitations without menus', async () => {
+    const instance = api();
+    const event = await createEvent(instance, { menu: [{ course: 'Main', options: ['Turkey'] }] });
+    const pick = [{ course: 'Main', choice: 'Turkey' }];
+    const body = { ...valid, eventId: event.id, event: event.title, menu: pick, guestMenus: [pick, pick] };
+    for (const guestNames of [undefined, ['', 'Sam'], ['Sam', '  ']]) {
+        assert.equal((await instance.post({ ...body, guestNames })).status, 400);
+    }
+    const response = await instance.post({ ...body, guestNames: [' Sam ', 'Pat'] });
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).response.guestNames, ['Sam', 'Pat']);
+    assert.equal((await instance.post({ ...body, attending: 'no', guests: 0, menu: [], guestMenus: [] })).status, 200);
+    const noMenu = await createEvent(instance);
+    assert.equal((await instance.post({ ...valid, eventId: noMenu.id, event: noMenu.title })).status, 200);
+});
+
+test('exports keep totals separate for events with the same title and include guest-only dishes', async () => {
+    const replies = [
+        { name: 'Brian', event: 'Dinner', eventId: 'one', attending: 'yes', guests: 1,
+            guestNames: ['Sam'], guestMenus: [[{ course: 'Main', choice: 'Fish' }]] },
+        { name: 'Pat', event: 'Dinner', eventId: 'two', attending: 'maybe', guests: 0,
+            menu: [{ course: 'Main', choice: 'Fish' }] }
+    ];
+    const lines = exporter().csv(replies).split('\r\n');
+    assert.ok(lines[0].includes('"Main: Fish"'));
+    assert.ok(lines[2].includes('"Sam","Group 1","Dinner","Yes","","X"'));
+    assert.ok(lines[4].includes('"Confirmed total","","Dinner","","","1","","one"'));
+    assert.ok(lines[7].includes('"Maybe total","","Dinner","","","1","","two"'));
+    const files = await unzipStored(exporter().workbook([{ id: 'one', title: 'Menu totals' }, { id: 'two', title: 'Dinner' }], replies));
+    const names = [...files.get('xl/workbook.xml').matchAll(/<sheet name="([^"]+)"/g)].map(match => match[1].toLowerCase());
+    assert.equal(new Set(names).size, names.length);
+    assert.match(files.get('xl/worksheets/sheet1.xml'), />Sam<\/t>/);
+    assert.match(files.get('xl/worksheets/sheet1.xml'), />Confirmed total<\/t>/);
+    assert.match(files.get('xl/worksheets/sheet2.xml'), />Maybe total<\/t>/);
 });
 
 test('guest names are optional, trimmed and must match the guest count', () => {
@@ -2166,12 +2241,12 @@ test('guest menus must match the guest count and menu', () => {
 test('CSV quotes Unicode, commas and newlines, includes timestamps and neutralises spreadsheet formulas', () => {
     const csv = exporter().csv([{ name: '=1+1', event: 'Tea, "cake"', attending: 'yes', guests: 2,
         notes: 'Zoë\nhello', eventId: 'event-1', createdAt: '2026-10-24T12:00:00.000Z' }]);
-    assert.ok(csv.startsWith('\ufeff"Name","Event","Attending","Additional Guests","Notes","Event ID","Submitted at (UK time)"\r\n'));
-    assert.ok(csv.includes(`"'=1+1","Tea, ""cake""","Yes","2","Zoë\nhello","event-1","24/10/2026 13:00"`));
+    assert.ok(csv.startsWith('\ufeff"Name","Group","Event","Attending","Additional Guests","Notes","Event ID","Submitted at (UK time)"\r\n'));
+    assert.ok(csv.includes(`"'=1+1","Group 1","Tea, ""cake""","Yes","2","Zoë\nhello","event-1","24/10/2026 13:00"`));
     for (const name of ['+SUM(1,1)', '-1+1', '@formula', '  =formula', '\tformula', '\rformula', '\nformula']) {
         assert.ok(exporter().csv([{ ...valid, name }]).includes(`"'${name.replace(/"/g, '""')}"`));
     }
-    assert.ok(exporter().csv([valid]).endsWith('" Hello\nthere ","",""\r\n'));
+    assert.ok(exporter().csv([valid]).includes('" Hello\nthere ","",""\r\n'));
 });
 
 test('XLSX creates separate safe worksheets for same-title events, empty events, orphaned IDs and legacy replies', async () => {

@@ -196,6 +196,7 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
                 nameInput.maxLength = 100;
                 nameInput.placeholder = 'Guest ' + plate;
                 nameInput.disabled = attending.value === 'no';
+                nameInput.required = currentMenu.length > 0 && attending.value !== 'no';
                 nameLabel.appendChild(document.createElement('br'));
                 nameLabel.appendChild(nameInput);
                 box.appendChild(nameLabel);
@@ -239,9 +240,13 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
             menuCourses.replaceChildren();
             guestPlates.replaceChildren();
             menuFieldset.hidden = !menu.length;
-            if (menu.length) menuCourses.appendChild(buildPlate(0, 'Your meal'));
+            if (menu.length) menuCourses.appendChild(buildPlate(0, 'Your meal' + (form.elements.name.value.trim() ? ' — ' + form.elements.name.value.trim() : '')));
             syncGuestPlates();
         }
+        form.elements.name.addEventListener('input', function () {
+            var heading = menuCourses.querySelector('h3');
+            if (heading) heading.textContent = 'Your meal' + (form.elements.name.value.trim() ? ' — ' + form.elements.name.value.trim() : '');
+        });
         function readPlate(box) {
             return Array.from(box.querySelectorAll('input[type="radio"]')).filter(function (radio) {
                 return radio.checked;
