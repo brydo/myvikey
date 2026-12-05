@@ -2600,7 +2600,26 @@ test('RSVP controls, fields and headings consume shared tokens instead of fixed 
     assert.match(readFileSync(`${__dirname}/index.html`, 'utf8'), /id="openRsvp" data-copy="openRsvp" class="rsvp-btn primary"/);
 });
 
-test('invites sent is stored per event, Maybe replies are accepted, and the workbook adds a summary sheet', async () => {
+test('new RSVPs accept only Yes or No while existing Maybe replies remain visible', async () => {
+    const instance = api();
+    const event = await createEvent(instance);
+    const submission = { ...valid, event: event.title, eventId: event.id };
+    assert.equal((await instance.post({ ...submission, attending: 'yes' })).status, 200);
+    assert.equal((await instance.post({ ...submission, attending: 'no', guests: 0 })).status, 200);
+    const maybe = await instance.post({ ...submission, attending: 'maybe' });
+    assert.equal(maybe.status, 400);
+    assert.match((await maybe.json()).error, /Yes or No/);
+    assert.equal((await instance.post({ ...valid, attending: 'maybe' })).status, 400);
+    instance.records.set('rsvp:old-maybe', JSON.stringify({ ...submission, attending: 'maybe' }));
+    const listed = await (await instance.post({ action: 'list' }, 'valid-session')).json();
+    assert.equal(listed.responses.filter(reply => reply.attending === 'maybe').length, 1);
+    const options = readFileSync(`${__dirname}/index.html`, 'utf8').match(/<select id="attending"[\s\S]*?<\/select>/)[0];
+    assert.match(options, /value="yes"/);
+    assert.match(options, /value="no"/);
+    assert.doesNotMatch(options, /value="maybe"/);
+});
+
+test('invites sent is stored per event and the workbook preserves historical Maybe replies', async () => {
     const instance = api();
     const event = await createEvent(instance, { invitesSent: 100 });
     assert.equal(event.invitesSent, 100);
@@ -2609,7 +2628,6 @@ test('invites sent is stored per event, Maybe replies are accepted, and the work
     for (const invitesSent of [-1, 1.5, '5', 100001]) {
         assert.equal((await instance.post({ action: 'save-invitation', ...invitation, invitesSent }, 'valid-session')).status, 400);
     }
-    assert.equal((await instance.post({ ...valid, attending: 'maybe', event: event.title, eventId: event.id })).status, 200);
     const files = await unzipStored(exporter().workbook([event], [{ ...valid, attending: 'maybe', eventId: event.id }]));
     assert.match(files.get('xl/workbook.xml'), /<sheet name="Summary"/);
     const summary = files.get('xl/worksheets/sheet2.xml');
