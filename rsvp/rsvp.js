@@ -1,7 +1,7 @@
 import './theme-client.js';
 import { invitationId, invitationPath } from './invitation-id.js';
 import { safeAudioUrl, safeBackground } from './themes.js';
-import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } from './menu.js';
+import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES, MENU_MAX_COURSE_LENGTH, MENU_MAX_OPTIONS, MENU_MAX_OPTION_LENGTH } from './menu.js';
 
 (function () {
     'use strict';
@@ -218,7 +218,9 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
                     radio.disabled = attending.value === 'no';
                     radio.dataset.course = course.course;
                     label.appendChild(radio);
-                    label.appendChild(document.createTextNode(' ' + option));
+                    var description = document.createElement('span');
+                    description.textContent = option;
+                    label.appendChild(description);
                     group.appendChild(label);
                 });
                 box.appendChild(group);
@@ -850,17 +852,19 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES } f
             var name = document.createElement('input');
             name.id = nameId;
             name.type = 'text';
-            name.maxLength = 60;
+            name.maxLength = MENU_MAX_COURSE_LENGTH;
             name.placeholder = 'e.g. Starter';
             name.value = row.course;
             name.addEventListener('input', function () { row.course = name.value; });
             var optionsId = 'menuCourseOptions' + index;
             var optionsLabel = document.createElement('label');
             optionsLabel.htmlFor = optionsId;
-            optionsLabel.textContent = 'Choices for this course (one per line)';
+            optionsLabel.textContent = 'Choices for this course (one per line; up to ' +
+                MENU_MAX_OPTION_LENGTH + ' characters each)';
             var options = document.createElement('textarea');
             options.id = optionsId;
             options.rows = Math.min(Math.max(row.options.split('\n').length + 1, 4), 12);
+            options.maxLength = MENU_MAX_OPTIONS * (MENU_MAX_OPTION_LENGTH + 1);
             options.placeholder = 'Soup of the day\nPrawn cocktail\nGoat\'s cheese salad';
             options.value = row.options;
             options.addEventListener('input', function () { row.options = options.value; });
