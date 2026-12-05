@@ -426,8 +426,8 @@ export async function onRequestPost({ request, env }) {
       }
       response[field] = value.trim();
     }
-    if (!['yes', 'no', 'maybe'].includes(body.attending)) {
-      return reply({ success: false, error: 'Attending must be Yes, No or Maybe' }, 400);
+    if (!['yes', 'no'].includes(body.attending)) {
+      return reply({ success: false, error: 'Attending must be Yes or No' }, 400);
     }
     if (!Number.isInteger(body.guests) || body.guests < 0 || body.guests > 100 ||
         (body.attending === 'no' && body.guests !== 0)) {
