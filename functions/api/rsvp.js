@@ -437,6 +437,10 @@ export async function onRequestPost({ request, env }) {
     response.guests = body.guests;
     const guestNames = body.attending === 'no' ? [] : normalizeGuestNames(body.guestNames, body.guests);
     if (!guestNames) return reply({ success: false, error: 'Provide one name of up to 100 characters for each additional guest.' }, 400);
+    if (invitation && invitation.menu && invitation.menu.length && body.attending !== 'no' &&
+        (guestNames.length !== body.guests || guestNames.some(name => !name))) {
+      return reply({ success: false, error: 'Please provide a name for each additional guest choosing a meal.' }, 400);
+    }
     if (guestNames.length) response.guestNames = guestNames;
     if (invitation && invitation.menu && invitation.menu.length) {
       const menu = normalizeChoices(invitation.menu, body.menu, body.attending !== 'no');
