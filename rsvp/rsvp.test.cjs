@@ -2226,6 +2226,21 @@ test('a guest can skip any course with No thanks, which hosts cannot use as a di
     assert.equal(normalizeMenu([{ course: 'Starter', options: ['no THANKS'] }]), null);
 });
 
+test('menu courses and choices accept long titles and paragraph descriptions within their limits', () => {
+    const { normalizeMenu, MENU_MAX_COURSE_LENGTH, MENU_MAX_OPTION_LENGTH } =
+        runInNewContext(idsSource + '\n({ normalizeMenu, MENU_MAX_COURSE_LENGTH, MENU_MAX_OPTION_LENGTH })');
+    const course = 'The Main Event (Elasticated Waistbands Advised)';
+    const choices = [
+        'Sweet-Talking Honey Glazed Gammon – Sticky, savoury, and guaranteed to make you go back for "just one more sliver."',
+        'The Big Bird: Traditional Turkey Roast – The festive heavyweight champion.',
+        'All served with a mountain of "trimmings" (roasties, pigs in blankets, and enough gravy to sink a sleigh).'
+    ];
+    assert.deepEqual(JSON.parse(JSON.stringify(normalizeMenu([{ course, options: choices }]))),
+        [{ course, options: choices }]);
+    assert.equal(normalizeMenu([{ course: 'x'.repeat(MENU_MAX_COURSE_LENGTH + 1), options: ['Soup'] }]), null);
+    assert.equal(normalizeMenu([{ course: 'Main', options: ['x'.repeat(MENU_MAX_OPTION_LENGTH + 1)] }]), null);
+});
+
 test('guest menus must match the guest count and menu', () => {
     const { normalizeGuestMenus } = runInNewContext(idsSource + '\n({ normalizeGuestMenus })');
     const menu = [{ course: 'Main', options: ['Gammon', 'Turkey'] }];
