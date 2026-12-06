@@ -117,7 +117,7 @@ export const copyFields = {
     maybeLabel: { label: 'Maybe label (older replies)', max: 100, default: 'Maybe', required: true },
     noLabel: { label: 'No label', max: 100, default: 'No', required: true },
     guestsLabel: { label: 'Guests label', max: 100, default: 'Guests', required: true },
-    guestsHint: { label: 'Guests hint', max: 1000, default: 'Additional guests, not including you. Use 0 if not attending.' },
+    guestsHint: { label: 'Guests hint', max: 1000, default: 'Additional guests, not including you. Leave blank or use 0 for none.' },
     notesLabel: { label: 'Notes label', max: 100, default: 'Notes (optional)', required: true },
     receiptNotesLabel: { label: 'Receipt notes label', max: 100, default: 'Notes', required: true },
     receiptMenuLabel: { label: 'Receipt menu label', max: 100, default: 'Menu', required: true },

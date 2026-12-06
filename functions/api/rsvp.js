@@ -16,6 +16,7 @@ function invitationDTO(invitation, id) {
   return { id, eventType: theme(invitation.eventType),
     title, text, whatsapp, sms, invitesSent, backgroundImage, bannerImage, audioUrl,
     ...(menu.length ? { menu } : {}),
+    ...(invitation.menuChoicesEnabled === false ? { menuChoicesEnabled: false } : {}),
     passwordProtected: !!invitation.guestPasswordHash,
     hostPasswordProtected: !!invitation.hostPasswordHash };
 }
@@ -87,6 +88,10 @@ function invitationFields(body) {
     const menu = normalizeMenu(body.menu);
     if (!menu) return null;
     result.menu = menu;
+  }
+  if (body.menuChoicesEnabled !== undefined) {
+    if (typeof body.menuChoicesEnabled !== 'boolean') return null;
+    result.menuChoicesEnabled = body.menuChoicesEnabled;
   }
   return result;
 }
@@ -222,6 +227,9 @@ export async function onRequestPost({ request, env }) {
       }
       if (body.menu !== undefined && !normalizeMenu(body.menu)) {
         return reply({ success: false, error: 'The menu is invalid. Use up to 8 courses, each with 1 to 12 different options.' }, 400);
+      }
+      if (body.menuChoicesEnabled !== undefined && typeof body.menuChoicesEnabled !== 'boolean') {
+        return reply({ success: false, error: 'The menu choices setting must be on or off.' }, 400);
       }
       const fields = invitationFields(body);
       if (!fields) {
@@ -429,24 +437,25 @@ export async function onRequestPost({ request, env }) {
     if (!['yes', 'no'].includes(body.attending)) {
       return reply({ success: false, error: 'Attending must be Yes or No' }, 400);
     }
-    if (!Number.isInteger(body.guests) || body.guests < 0 || body.guests > 100 ||
-        (body.attending === 'no' && body.guests !== 0)) {
+    const guests = body.guests === undefined ? 0 : body.guests;
+    if (!Number.isInteger(guests) || guests < 0 || guests > 100 ||
+        (body.attending === 'no' && guests !== 0)) {
       return reply({ success: false, error: 'Guests must be a whole number from 0 to 100, or 0 if not attending' }, 400);
     }
     response.attending = body.attending;
-    response.guests = body.guests;
-    const guestNames = body.attending === 'no' ? [] : normalizeGuestNames(body.guestNames, body.guests);
+    response.guests = guests;
+    const guestNames = body.attending === 'no' ? [] : normalizeGuestNames(body.guestNames, guests);
     if (!guestNames) return reply({ success: false, error: 'Provide one name of up to 100 characters for each additional guest.' }, 400);
-    if (invitation && invitation.menu && invitation.menu.length && body.attending !== 'no' &&
-        (guestNames.length !== body.guests || guestNames.some(name => !name))) {
+    if (invitation && invitation.menu && invitation.menu.length && invitation.menuChoicesEnabled !== false && body.attending !== 'no' &&
+        (guestNames.length !== guests || guestNames.some(name => !name))) {
       return reply({ success: false, error: 'Please provide a name for each additional guest choosing a meal.' }, 400);
     }
     if (guestNames.length) response.guestNames = guestNames;
-    if (invitation && invitation.menu && invitation.menu.length) {
+    if (invitation && invitation.menu && invitation.menu.length && invitation.menuChoicesEnabled !== false) {
       const menu = normalizeChoices(invitation.menu, body.menu, body.attending !== 'no');
       if (!menu) return reply({ success: false, error: 'Please choose one option, or No thanks, for every course on the menu.' }, 400);
       response.menu = body.attending === 'no' ? [] : menu;
-      const guestMenus = normalizeGuestMenus(invitation.menu, body.guestMenus, body.guests, body.attending !== 'no');
+      const guestMenus = normalizeGuestMenus(invitation.menu, body.guestMenus, guests, body.attending !== 'no');
       if (!guestMenus) return reply({ success: false, error: 'Please choose one option, or No thanks, for every course for each additional guest.' }, 400);
       if (guestMenus.length) response.guestMenus = guestMenus;
     }
