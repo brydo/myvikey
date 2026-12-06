@@ -222,8 +222,8 @@
                 </select>
                 
                 <label for="guests" data-copy="guestsLabel">Additional Guests</label>
-                <input id="guests" name="guests" type="number" min="0" max="100" step="1" value="0" aria-describedby="guestsHint" required>
-                <small id="guestsHint" data-copy="guestsHint">Indicate the total number of accompanying guests.</small>
+                <input id="guests" name="guests" type="number" min="0" max="100" step="1" value="0" aria-describedby="guestsHint">
+                <small id="guestsHint" data-copy="guestsHint">Indicate the total number of accompanying guests, or leave blank for none.</small>
                 
                 <fieldset id="menuChoices" class="menu-choices" hidden>
                     <legend>Menu Selection</legend>
@@ -232,7 +232,7 @@
 
                 <fieldset id="guestDetails" class="menu-choices" hidden>
                     <legend>Your Guests</legend>
-                    <p>Please name each guest when choosing meals, so your host knows who ordered what.</p>
+                    <p id="guestDetailsHint">Please name each guest when choosing meals, so your host knows who ordered what.</p>
                     <div id="guestPlates"></div>
                 </fieldset>
 

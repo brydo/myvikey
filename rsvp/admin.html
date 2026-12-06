@@ -123,8 +123,9 @@
                     <p>Music plays automatically where allowed; otherwise guests tap to open the invitation and play it. This setting only affects this invitation. Save the invitation to apply changes.</p>
                 </details>
                 <details class="admin-options" id="menuOptions">
-                    <summary>Menu for guests to choose from (optional)</summary>
-                    <p id="menuHint">Add one box for each course (for example Starter, Main, Dessert, Tea &amp; coffee, Aperitif). Type each choice on its own line; descriptive paragraphs are fine (up to 1,000 characters per choice). Course names can be up to 120 characters. Up to 8 courses with up to 12 choices each. Guests who are attending pick one choice per course; the host sees the choices with each reply and in the exports. Include a choice such as "None" if a course is optional. Leave empty for no menu.</p>
+                    <summary>Menu (optional)</summary>
+                    <p id="menuHint">Add one box for each course (for example Starter, Main, Dessert, Tea &amp; coffee, Aperitif). Type each dish on its own line; descriptive paragraphs are fine (up to 1,000 characters per dish). Course names can be up to 120 characters. Up to 8 courses with up to 12 dishes each. With choices on, attending guests pick one per course and the host sees their selections in replies and exports. Switch choices off to display a fixed menu without selections. Leave empty for no menu.</p>
+                    <label class="menu-choice-toggle" for="menuChoicesEnabled"><input id="menuChoicesEnabled" name="menuChoicesEnabled" type="checkbox" checked> Guests choose their dishes</label>
                     <div id="menuRows"></div>
                     <button id="addMenuCourse" class="rsvp-btn" type="button">Add a course</button>
                 </details>

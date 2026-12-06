@@ -442,8 +442,9 @@ function browser({ page = 'index', storageFails = false, saved, failSave = false
     if (page === 'admin') {
         node('password').value = 'test-only-password';
         node('invitationForm').elements = Object.fromEntries(
-            ['id', 'title', 'text', 'whatsapp', 'sms', 'invitesSent', 'eventType', 'eventBackground', 'eventBanner', 'audioUrl'].map(id => [id, node('editor-' + id)])
+            ['id', 'title', 'text', 'whatsapp', 'sms', 'invitesSent', 'eventType', 'eventBackground', 'eventBanner', 'audioUrl', 'menuChoicesEnabled'].map(id => [id, node('editor-' + id)])
         );
+        node('editor-menuChoicesEnabled').checked = true;
     }
     const event = { id: 'Ab3xQ9k', title: 'Saved party', text: '<img src=x>\nSecond line', whatsapp: invitation.whatsapp, sms: invitation.sms };
     if (eventType !== undefined) event.eventType = eventType;
@@ -883,6 +884,73 @@ test('menu displays respondent name and requires additional guest names only whe
     other.nodes.guests.value = '1';
     other.nodes.guests.handlers.input();
     assert.equal(other.nodes.guestPlates.querySelector('.guest-name').required, false);
+});
+
+test('fixed menus display dishes without choices and accept a blank guest count', async () => {
+    const instance = api();
+    const menu = [{ course: 'Main', options: ['Turkey', 'Vegetables'] }];
+    const event = await createEvent(instance, { menu, menuChoicesEnabled: false });
+    const app = browser({ search: '?id=' + event.id, apiPost: instance.post });
+    await app.tick();
+    assert.equal(app.nodes.menuChoices.hidden, false);
+    assert.equal(app.nodes.menuCourses.querySelector('h3').textContent, 'Fixed menu');
+    assert.deepEqual(app.nodes.menuCourses.querySelectorAll('li').map(item => item.textContent), menu[0].options);
+    assert.equal(app.nodes.menuCourses.querySelectorAll('input').length, 0);
+    app.nodes.name.value = 'Brian';
+    app.nodes.name.handlers.input();
+    assert.equal(app.nodes.menuCourses.querySelector('h3').textContent, 'Fixed menu');
+    app.nodes.attending.value = 'yes';
+    app.nodes.guests.value = '1';
+    app.nodes.guests.handlers.input();
+    assert.equal(app.nodes.guestPlates.querySelector('.guest-name').required, false);
+    assert.equal(app.nodes.guestPlates.querySelectorAll('input').length, 1);
+    app.nodes.guests.value = '';
+    app.nodes.guests.handlers.input();
+    assert.doesNotMatch(readFileSync(`${__dirname}/index.html`, 'utf8').match(/<input id="guests"[^>]*>/)[0], /\brequired\b/);
+    await app.nodes.rsvpForm.handlers.submit({ preventDefault() {} });
+    const submitted = app.requests.find(request => request.action === 'submit');
+    assert.equal(submitted.guests, 0);
+    assert.equal(submitted.menu, undefined);
+    assert.equal(JSON.parse(app.stored.get('rsvp_receipt')).response.guests, 0);
+});
+
+test('menu choice setting persists and preserves existing selectable menu validation', async () => {
+    const instance = api();
+    const menu = [{ course: 'Main', options: ['Turkey'] }];
+    const event = await createEvent(instance, { menu, menuChoicesEnabled: false });
+    assert.equal((await (await instance.post({ action: 'get-invitation', id: event.id })).json()).invitation.menuChoicesEnabled, false);
+    assert.equal((await createEvent(instance, { id: event.id })).menuChoicesEnabled, false);
+    const body = { ...valid, eventId: event.id, event: event.title, guests: 1 };
+    const fixedReply = await instance.post(body);
+    assert.equal(fixedReply.status, 200);
+    assert.equal((await fixedReply.json()).response.menu, undefined);
+    const missingGuests = await instance.post({ ...body, guests: undefined });
+    assert.equal((await missingGuests.json()).response.guests, 0);
+    assert.equal((await instance.post({ ...body, guests: null })).status, 400);
+    assert.equal((await instance.post({ ...invitation, menuChoicesEnabled: 'false' }, 'valid-session')).status, 400);
+    await createEvent(instance, { id: event.id, menuChoicesEnabled: true });
+    assert.equal((await instance.post(body)).status, 400);
+    const selected = await instance.post({ ...body, guests: undefined, menu: [{ course: 'Main', choice: 'Turkey' }] });
+    assert.equal(selected.status, 200);
+    assert.equal((await selected.json()).response.guests, 0);
+    const legacy = await createEvent(instance, { menu });
+    assert.equal((await instance.post({ ...body, eventId: legacy.id, event: legacy.title, guests: 0 })).status, 400);
+});
+
+test('invitation editor loads and saves the menu choice switch', async () => {
+    const instance = api();
+    const event = await createEvent(instance, { menu: [{ course: 'Main', options: ['Turkey'] }] });
+    const admin = browser({ page: 'admin', apiPost: instance.post });
+    await admin.nodes.loginForm.handlers.submit({ preventDefault() {} });
+    admin.nodes['editor-id'].value = event.id;
+    await admin.nodes.loadInvitation.handlers.click();
+    assert.equal(admin.nodes['editor-menuChoicesEnabled'].checked, true);
+    admin.nodes['editor-menuChoicesEnabled'].checked = false;
+    await admin.nodes.invitationForm.handlers.submit({ preventDefault() {} });
+    assert.equal(JSON.parse(instance.records.get('rsvp-invitation:' + event.id)).menuChoicesEnabled, false);
+    admin.nodes['editor-menuChoicesEnabled'].checked = true;
+    await admin.nodes.loadInvitation.handlers.click();
+    assert.equal(admin.nodes['editor-menuChoicesEnabled'].checked, false);
 });
 
 test('storage-disabled browser retains reply and channel choices; failed server save does not offer a saved receipt', async () => {
