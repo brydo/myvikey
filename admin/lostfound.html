@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Lost &amp; Found tags · V I Key®</title>
+    <link rel="stylesheet" href="/admin/admin.css">
+    <link rel="stylesheet" href="/admin/lostfound.css">
+</head>
+<body>
+    <main class="panel">
+        <h1>Lost &amp; Found tags</h1>
+        <form id="loginForm">
+            <label for="password">Admin password</label>
+            <input id="password" type="password" autocomplete="current-password" required>
+            <button type="submit">Sign in</button>
+        </form>
+        <section id="sections" hidden>
+            <p id="info"></p>
+            <nav class="links"><a href="/admin/">Back to admin</a></nav>
+            <p>Changes affect the live tag database. Keep claim codes private.</p>
+            <h2>Create a batch</h2>
+            <form id="createBatch">
+                <label for="count">Number of tags (1–1,000)</label>
+                <input id="count" type="number" min="1" max="1000" step="1" required value="1">
+                <button type="submit">Create tags</button>
+            </form>
+            <p>If creation is interrupted, refresh the batch list before retrying to avoid duplicates.</p>
+            <h2>Saved batches</h2>
+            <p>Download and save each CSV securely. It contains original claim codes, including for tags that may already be claimed or deleted.</p>
+            <button id="refreshBatches" type="button">Refresh batches</button>
+            <ul id="batches"></ul>
+            <h2>Tags</h2>
+            <p id="counts"></p>
+            <label for="tagFilter">Show</label>
+            <select id="tagFilter">
+                <option value="all">All tags</option>
+                <option value="active">Active tags</option>
+                <option value="unclaimed">Unclaimed tags</option>
+            </select>
+            <button id="refreshTags" type="button">Refresh tags</button>
+            <ul id="tags"></ul>
+            <p id="status" role="status" aria-live="polite"></p>
+            <button id="logout" type="button">Sign out of all sections</button>
+        </section>
+        <p id="msg" role="alert"></p>
+    </main>
+    <script src="/admin/admin.js"></script>
+    <script src="/admin/lostfound.js"></script>
+</body>
+</html>

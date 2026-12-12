@@ -1,0 +1,9 @@
+.panel { max-width: 700px; }
+h2 { font-size: 1.1rem; margin: 20px 0 8px; }
+#sections p { margin: 10px 0; }
+#sections ul { list-style: none; }
+#tagFilter { width: 100%; padding: 10px; margin: 6px 0 12px; color: inherit; background: #1C2230; border: 1px solid #2A3140; border-radius: 6px; font-size: 16px; }
+#sections li { padding: 10px 0; border-bottom: 1px solid #2A3140; overflow-wrap: anywhere; }
+#sections li button { margin-top: 6px; background: #1C2230; border: 1px solid #2A3140; }
+#status { min-height: 1.4em; }
+button:disabled { opacity: .6; cursor: wait; }
