@@ -25,7 +25,8 @@ function fixture() {
       data,
       async get(key) { return data.get(key) || null; },
       async put(key, value) { data.set(key, value); },
-      async delete(key) { data.delete(key); }
+      async delete(key) { data.delete(key); },
+      async list() { return { keys: [], list_complete: true }; }
     };
   };
   const secret = Secret.fromUTF8('01234567890123456789').base32;
@@ -130,4 +131,66 @@ test('legacy pet and Santa admin authentication cannot bypass MFA', async t => {
   const redirect = await f.santa.onRequest({ request: cookie, env: f.env, next: () => new Response('allowed') });
   assert.equal(redirect.status, 302);
   assert.equal(redirect.headers.get('location'), 'https://vi-key.uk/admin/');
+});
+
+test('a real MFA session reaches admin APIs while password-only sessions cannot', async t => {
+  const f = fixture();
+  t.after(() => f.sqlite.close());
+  const signedIn = await f.login({ code: f.code });
+  assert.equal(signedIn.status, 200);
+  const { sessionToken } = await signedIn.json();
+  await f.env.ADMIN_SESSIONS.put('old', JSON.stringify({ userId: '__admin__', expiresAt: now + 60000 }));
+
+  const store = { async get() { return null; }, async put() {}, async delete() {},
+    async list() { return { keys: [], list_complete: true }; } };
+  Object.assign(f.env, {
+    MEMORIAL_CONTENT: store, PET_CONTENT: store, CARD_CONTENT: store,
+    FORM_SUBMISSIONS: store, XMAS_CONTENT: store, PAGE_PASSWORDS: store, STOCK_KV: store,
+    CARD_PASSWORDS: store,
+    LOSTFOUND_ADMIN: { async fetch() { return Response.json({ tags: [] }); } }
+  });
+  function handler(file) {
+    const ctx = { Response, Headers, URL, Date: TestDate, console, ...f.auth,
+      validInvitationId: () => true };
+    runInNewContext(strip(readFileSync(`${__dirname}/${file}`, 'utf8')), ctx);
+    return ctx;
+  }
+  const sections = [
+    { file: 'content.js', action: 'list-content' },
+    { file: 'pet-content.js', action: 'list-content' },
+    { file: 'card-content.js', action: 'list-content' },
+    { file: 'rsvp.js', action: 'list-invitations' },
+    { file: '../xmasletters/api/content.js', action: 'list-content', cookie: true },
+    { file: 'submissions.js', method: 'GET', cookie: true },
+    { file: 'menu-appearance.js', body: { logo: '', colours: {
+      background: '#121212', card: '#1e1e1e', hover: '#2a2a2a', panel: '#181818',
+      text: '#ffffff', muted: '#b3b3b3', border: '#333333', accent: '#e50914',
+      price: '#ffb703', footer: '#121a1c'
+    } } },
+    { file: 'admin.js', method: 'GET' },
+    { file: 'lostfound-admin.js', method: 'GET', query: '?action=tags' }
+  ];
+  for (const section of sections) {
+    const ctx = handler(section.file);
+    const method = section.method || 'POST';
+    const call = token => {
+      const request = new Request(`https://vi-key.uk/api/test${section.query || ''}`, {
+        method,
+        headers: { origin: 'https://vi-key.uk', 'content-type': 'application/json',
+          ...(section.cookie ? { cookie: `admin_session=${token}` } : { 'x-admin-session': token }) },
+        ...(method === 'POST' ? { body: JSON.stringify(section.body || { action: section.action }) } : {})
+      });
+      return (ctx.onRequest || (method === 'GET' ? ctx.onRequestGet : ctx.onRequestPost))({ request, env: f.env });
+    };
+    assert.equal((await call('old')).status, 401, `${section.file} accepted an old session`);
+    const response = await call(sessionToken);
+    assert.equal(response.status, 200, `${section.file} failed for an MFA session`);
+  }
+  f.env.ADMIN_MFA_SECRET = Secret.fromUTF8('different-20-byte-key').base32;
+  const ctx = handler('lostfound-admin.js');
+  const revoked = await ctx.onRequest({ env: f.env, request: new Request(
+    'https://vi-key.uk/api/lostfound-admin?action=tags',
+    { headers: { origin: 'https://vi-key.uk', 'x-admin-session': sessionToken } }
+  ) });
+  assert.equal(revoked.status, 401);
 });
