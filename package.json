@@ -6,6 +6,7 @@
     "seed": "node scripts/seed-kv.mjs"
   },
   "dependencies": {
-    "bcryptjs": "^3.0.3"
+    "bcryptjs": "^3.0.3",
+    "otpauth": "^9.6.0"
   }
 }

@@ -400,6 +400,7 @@
                     body: JSON.stringify({ action: 'verify', id: '__admin__', password: pass })
                 });
                 const data = await safeJson(resp);
+                if (data.mfaRequired) { window.location.assign('/admin/'); return; }
                 if (resp.status === 429) {
                     msg.textContent = '✗ Too many attempts. Please try again later.';
                     msg.className = 'msg err';

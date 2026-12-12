@@ -184,6 +184,7 @@
         <p style="text-align:center;color:#64748b;margin-bottom:20px;font-size:0.9rem;">Enter your password to view orders</p>
         <input type="password" id="secretInput" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
         <button onclick="doLogin()">View Submissions</button>
+        <p><a href="/admin/">Sign in via the admin hub</a></p>
     </div>
 
     <div id="dashboard" style="display:none;">
@@ -225,6 +226,7 @@
 
     <script>
         let secret = null;
+        let sharedLogin = false;
         let submissions = [];
         let nextCursor = null;
 
@@ -240,8 +242,24 @@
             loadSubmissions();
         }
 
-        function logout() {
+        async function logout() {
+            if (sharedLogin) {
+                ['adminSessionToken', 'mycard_admin_token', 'mycard_admin_authed', 'mycard_admin_authed_until',
+                 'memorials_admin_token', 'memorials_admin_expiry',
+                 'foreverpets_admin_token', 'foreverpets_admin_authed', 'foreverpets_admin_authed_until']
+                    .forEach(key => sessionStorage.removeItem(key));
+                try {
+                    const response = await fetch('/api/admin-session', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'end' })
+                    });
+                    if (!response.ok) throw new Error('Unable to end session');
+                } catch (error) {
+                    alert('Sign-out could not be completed. Close the browser and try again.');
+                }
+            }
             secret = null;
+            sharedLogin = false;
             document.getElementById('loginBox').style.display = 'block';
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('secretInput').value = '';
@@ -252,25 +270,28 @@
             closeModal();
         }
 
-        async function loadSubmissions() {
-            await fetchSubmissions(null);
+        async function loadSubmissions(silent) {
+            await fetchSubmissions(null, silent);
         }
 
         async function loadMoreSubmissions() {
             if (nextCursor) await fetchSubmissions(nextCursor);
         }
 
-        async function fetchSubmissions(cursor) {
+        async function fetchSubmissions(cursor, silent) {
             try {
                 const url = '/api/submissions' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : '');
                 const resp = await fetch(url, { headers: { 'X-Form-Viewer-Secret': secret }, cache: 'no-store' });
                 if (resp.status === 401) {
-                    alert('Wrong password');
+                    const error = await resp.json();
+                    if (error.adminLoginRequired) { window.location.assign('/admin/'); return; }
+                    if (!silent) alert('Wrong password');
                     return;
                 }
                 if (!resp.ok) throw new Error('Unable to load submissions');
                 const data = await resp.json();
                 if (!Array.isArray(data.submissions)) throw new Error('Invalid submissions response');
+                sharedLogin = data.sharedLogin === true;
                 submissions = cursor ? submissions.concat(data.submissions) : data.submissions;
                 nextCursor = data.cursor || null;
                 document.getElementById('loginBox').style.display = 'none';
@@ -357,6 +378,8 @@
                 alert('Failed to delete');
             }
         }
+
+        loadSubmissions(true);
 
     </script>
 </body>

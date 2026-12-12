@@ -2,7 +2,7 @@
 // API for managing pet memorial page passwords with hashing and rate limiting.
 // Actions: set, delete, verify
 
-import { generateSessionToken, hashPassword, verifyPassword, createSession, validateSession, checkRateLimit, recordFailedAttempt, verifyPagePassword } from '../lib/auth.js';
+import { generateSessionToken, hashPassword, verifyPassword, createSession, validateSession, checkRateLimit, recordFailedAttempt, verifyPagePassword, adminMfaRequired } from '../lib/auth.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -40,6 +40,9 @@ export async function onRequestPost(context) {
   const safeId = id.trim().replace(/[^a-zA-Z0-9_-]/g, '');
   if (!safeId) {
     return Response.json({ success: false, error: 'Invalid page ID' }, { status: 400 });
+  }
+  if (safeId === '__admin__' && action === 'verify' && adminMfaRequired(env)) {
+    return Response.json({ success: false, sharedLoginRequired: true, error: 'Please sign in through the admin hub.' }, { status: 401 });
   }
 
   switch (action) {

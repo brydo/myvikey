@@ -12,6 +12,19 @@ export function generateSessionToken() {
 
 export const ADMIN_SESSION_COOKIE = 'admin_session';
 
+export function adminMfaRequired(env) {
+  if (env.ADMIN_MFA_REQUIRED === undefined || env.ADMIN_MFA_REQUIRED === 'false') return false;
+  if (env.ADMIN_MFA_REQUIRED === 'true') return true;
+  throw new Error('Invalid ADMIN_MFA_REQUIRED configuration');
+}
+
+export async function adminMfaVersion(env) {
+  if (!env.ADMIN_MFA_SECRET) throw new Error('Admin two-factor secret is missing');
+  const data = new TextEncoder().encode('admin-mfa-v1:' + env.ADMIN_MFA_SECRET);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 // Accepts the shared admin session set by /api/admin-session after the /admin/ hub login.
 export async function validateSharedAdminCookie(env, request) {
   if (!env.ADMIN_SESSIONS) return null;
@@ -26,6 +39,7 @@ export async function validateSharedAdminCookie(env, request) {
 export async function validateXmasAdminCookie(env, request) {
   const shared = await validateSharedAdminCookie(env, request);
   if (shared) return shared;
+  if (adminMfaRequired(env)) return null;
   if (!env.PAGE_PASSWORDS) return null;
   const adminHash = await env.PAGE_PASSWORDS.get('__admin__');
   if (!adminHash) return null;
@@ -90,9 +104,9 @@ export async function verifyPassword(plaintext, hashed) {
 }
 
 // Create a session in KV with TTL (30 minutes)
-export async function createSession(env, sessionToken, userId) {
+export async function createSession(env, sessionToken, userId, mfaVersion = null) {
   const expiresAt = Date.now() + 30 * 60 * 1000; // 30 minutes
-  const sessionData = JSON.stringify({ userId, expiresAt, createdAt: Date.now() });
+  const sessionData = JSON.stringify({ userId, expiresAt, createdAt: Date.now(), mfaVersion });
   await env.ADMIN_SESSIONS.put(sessionToken, sessionData, { expirationTtl: 30 * 60 });
   return { sessionToken, expiresAt };
 }
@@ -106,12 +120,15 @@ export async function validateSession(env, sessionToken) {
     const raw = await env.ADMIN_SESSIONS.get(sessionToken);
     if (!raw) return null;
     const session = JSON.parse(raw);
+    if (adminMfaRequired(env) && (session.userId !== '__admin__' ||
+        session.mfaVersion !== await adminMfaVersion(env))) return null;
     if (Date.now() > session.expiresAt) {
       await env.ADMIN_SESSIONS.delete(sessionToken);
       return null;
     }
     return session;
-  } catch {
+  } catch (error) {
+    console.error('Admin session validation failed', error);
     return null;
   }
 }
