@@ -1,0 +1,118 @@
+(function () {
+  var sections = document.getElementById('sections');
+  var status = document.getElementById('status');
+  var batches = document.getElementById('batches');
+  var tags = document.getElementById('tags');
+  var counts = document.getElementById('counts');
+  var tagFilter = document.getElementById('tagFilter');
+
+  async function request(action, options) {
+    options = options || {};
+    options.cache = 'no-store';
+    options.headers = { 'Content-Type': 'application/json', 'X-Admin-Session': sessionStorage.getItem('adminSessionToken') || '' };
+    var response = await fetch('/api/lostfound-admin?action=' + action, options);
+    if (!response.ok) {
+      var error = await response.json();
+      throw new Error(error.error || 'Request failed.');
+    }
+    return response;
+  }
+  async function refreshBatches() {
+    var data = await (await request('batches')).json();
+    if (sections.hidden) return;
+    batches.replaceChildren();
+    if (!data.batches.length) batches.textContent = 'No web-created batches yet.';
+    data.batches.forEach(function (batch) {
+      var item = document.createElement('li');
+      item.textContent = new Date(batch.created_at).toLocaleString() + ' — ' + batch.tag_count + ' tags';
+      var download = document.createElement('button');
+      download.type = 'button';
+      download.textContent = 'Download CSV';
+      download.addEventListener('click', async function () {
+        download.disabled = true;
+        try {
+          var response = await request('download&id=' + encodeURIComponent(batch.id));
+          var blob = await response.blob();
+          if (sections.hidden) return;
+          var blobUrl = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = 'vikey-tags-' + batch.id + '.csv';
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 1000);
+          status.textContent = 'CSV downloaded. Store it privately.';
+        } catch (error) { status.textContent = error.message; }
+        finally { download.disabled = false; }
+      });
+      item.append(download);
+      batches.append(item);
+    });
+  }
+  async function refreshTags() {
+    var data = await (await request('tags')).json();
+    if (sections.hidden) return;
+    tags.replaceChildren();
+    var active = data.tags.filter(function (tag) { return tag.status === 'active'; }).length;
+    var unclaimed = data.tags.filter(function (tag) { return tag.status === 'unclaimed'; }).length;
+    counts.textContent = 'Total: ' + data.tags.length + ' · Active: ' + active + ' · Unclaimed: ' + unclaimed;
+    var visible = data.tags.filter(function (tag) { return tagFilter.value === 'all' || tag.status === tagFilter.value; });
+    if (!visible.length) tags.textContent = 'No matching tags.';
+    visible.forEach(function (tag) {
+      var item = document.createElement('li');
+      item.textContent = tag.id + ' — ' + tag.status + (tag.status === 'active' ? ' — ' + (tag.kind || '') + ': ' + (tag.name || '') : '');
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Delete ' + tag.id;
+      remove.addEventListener('click', async function () {
+        var confirmText = 'DELETE ' + tag.id;
+        var confirmation = window.prompt('Permanently delete this ' + tag.status + ' tag, its details, photo and manage link? Type ' + confirmText);
+        if (confirmation !== confirmText) return;
+        var activeConfirm = '';
+        if (tag.status === 'active') {
+          activeConfirm = window.prompt('This tag is ACTIVE. Type DELETE ACTIVE ' + tag.id + ' to confirm permanent deletion.');
+          if (activeConfirm !== 'DELETE ACTIVE ' + tag.id) return;
+        }
+        remove.disabled = true;
+        try {
+          await request('delete', { method: 'POST', body: JSON.stringify({
+            id: tag.id, revision: tag.revision, status: tag.status, confirm: confirmation, activeConfirm: activeConfirm
+          }) });
+          await refreshTags();
+          status.textContent = 'Tag deleted.';
+        } catch (error) { status.textContent = error.message; }
+        finally { remove.disabled = false; }
+      });
+      item.append(remove);
+      tags.append(item);
+    });
+  }
+  async function refresh(fn) {
+    try { await fn(); status.textContent = ''; }
+    catch (error) { status.textContent = error.message; }
+  }
+  document.getElementById('refreshTags').addEventListener('click', function () { refresh(refreshTags); });
+  tagFilter.addEventListener('change', function () { refresh(refreshTags); });
+  document.getElementById('refreshBatches').addEventListener('click', function () { refresh(refreshBatches); });
+  document.getElementById('createBatch').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    var count = Number(document.getElementById('count').value);
+    if (!Number.isInteger(count) || count < 1 || count > 50) { status.textContent = 'Choose a whole number between 1 and 50.'; return; }
+    if (!window.confirm('Create ' + count + ' tags in the live database?')) return;
+    var button = event.currentTarget.querySelector('button');
+    button.disabled = true;
+    status.textContent = 'Creating tags…';
+    try {
+      var result = await (await request('create', { method: 'POST', body: JSON.stringify({ count: count }) })).json();
+      await Promise.all([refreshBatches(), refreshTags()]);
+      status.textContent = 'Created ' + result.tag_count + ' tags. Download the new CSV and save it privately.';
+    } catch (error) { status.textContent = error.message + ' Check the batch list before retrying.'; }
+    finally { button.disabled = false; }
+  });
+  document.addEventListener('admin-session-change', function (event) {
+    if (event.detail.signedIn) refresh(function () { return Promise.all([refreshBatches(), refreshTags()]); });
+    else { batches.replaceChildren(); tags.replaceChildren(); counts.textContent = ''; status.textContent = ''; }
+  });
+  if (!sections.hidden) refresh(function () { return Promise.all([refreshBatches(), refreshTags()]); });
+})();

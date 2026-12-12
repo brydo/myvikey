@@ -57,6 +57,36 @@ logo in `CARD_PASSWORDS` under `yourmenu:appearance`; no additional binding is n
 Only a signed-in admin can change it. Changes may take time to propagate through
 Cloudflare KV. Restoring defaults also removes the saved logo.
 
+### Lost & Found admin
+
+The Lost & Found admin needs the companion Worker changes, its batch-table
+migration and a separately backed-up `BATCH_ENCRYPTION_KEY`. Follow that
+repository's **Optional web administration** instructions first; do not
+change its existing encryption key or admin salt. Back up the database and
+test against a separate test Worker and test database before production.
+
+Bind the Pages Function's `LOSTFOUND_ADMIN` service to the companion Worker
+**named entrypoint `TagAdmin`**, not its public default entrypoint. For a
+Wrangler-managed Pages configuration the service binding has this shape:
+
+```toml
+[[services]]
+binding = "LOSTFOUND_ADMIN"
+service = "vikey-lostfound-worker"
+entrypoint = "TagAdmin"
+```
+
+Do not replace an existing Pages configuration without preserving its other
+bindings. Configure production and preview independently; never bind a preview
+environment to the live tag database. The internal entrypoint trusts its
+caller, so bind it only to authorized services and never expose it publicly.
+If the binding is absent, the page reports that it is not configured.
+
+Batch CSVs include original secret claim codes, even for later-claimed or
+deleted tags. Keep downloads private and retain the separate encryption key
+securely. Old Codespace-generated CSVs are not available through this page.
+After a failed or interrupted creation, check the batch list before retrying.
+
 ## 4. Deploy
 
 ```sh
