@@ -431,6 +431,7 @@
                     body: JSON.stringify({ action: 'verify', id: '__admin__', password: pass })
                 });
                 const data = await safeJson(resp);
+                if (data.sharedLoginRequired) { window.location.assign('/admin/'); return; }
                 if (resp.ok && data.success) {
                     if (data.sessionToken) {
                         sessionStorage.setItem(ADMIN_SESSION_KEY, data.sessionToken);

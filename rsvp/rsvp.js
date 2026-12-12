@@ -64,6 +64,7 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES, ME
             var error = new Error(data.error || 'Request failed. Please try again.');
             error.status = response.status;
             error.passwordProtected = data.passwordProtected;
+            error.mfaRequired = data.mfaRequired === true;
             error.fields = Array.isArray(data.fields) ? data.fields : [];
             throw error;
         }
@@ -1469,6 +1470,7 @@ import { normalizeMenu, choicesText, guestsText, NO_CHOICE, MENU_MAX_COURSES, ME
             if (!data.sessionToken) throw new Error('Admin session could not be started.');
             await openAdmin(data.sessionToken);
         } catch (error) {
+            if (error.mfaRequired) { window.location.assign('/admin/'); return; }
             status(error.message || 'Unable to sign in. Please try again.', true);
         } finally {
             button.disabled = false;

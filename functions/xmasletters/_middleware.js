@@ -1,4 +1,4 @@
-import { verifyPassword, validateSharedAdminCookie } from '../lib/auth.js';
+import { verifyPassword, validateSharedAdminCookie, adminMfaRequired } from '../lib/auth.js';
 
 async function hash(str) {
   const data = new TextEncoder().encode(str);
@@ -89,6 +89,7 @@ export async function onRequest(context) {
     // Protect admin page
     if (url.pathname === '/xmasletters/admin' || url.pathname === '/xmasletters/admin.html') {
       if (await validateSharedAdminCookie(env, request)) return next();
+      if (adminMfaRequired(env)) return Response.redirect('https://vi-key.uk/admin/', 302);
       var adminPassword = await env.PAGE_PASSWORDS.get('__admin__');
       if (!adminPassword) return next();
       var expectedAdminHash = await hash('__admin__:' + adminPassword);
@@ -207,6 +208,11 @@ export async function onRequest(context) {
       headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
   } catch (e) {
+    if (new URL(request.url).pathname === '/xmasletters/admin' ||
+        new URL(request.url).pathname === '/xmasletters/admin.html') {
+      console.error('Unable to verify Santa admin access', e);
+      return new Response('Admin access is unavailable.', { status: 503 });
+    }
     return next();
   }
 }

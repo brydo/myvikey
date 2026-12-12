@@ -311,6 +311,7 @@
                     body: JSON.stringify({ action: 'verify', id: '__admin__', password: input })
                 });
                 const data = await resp.json();
+                if (data.mfaRequired) { window.location.assign('/admin/'); return; }
                 if (!resp.ok || !data.success || !data.sessionToken) throw new Error('Authentication failed');
                 adminSessionToken = data.sessionToken;
                 sessionStorage.setItem('adminSessionToken', adminSessionToken);

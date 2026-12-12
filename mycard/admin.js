@@ -84,6 +84,7 @@
         try {
             /* Same shared admin (__admin__) login used by the memorial / pet admin pages */
             var r = await api('/api/password', { action: 'verify', id: '__admin__', password: pass });
+            if (r.data.mfaRequired) { window.location.assign('/admin/'); return; }
             if (r.ok && r.data.sessionToken) {
                 sessionStorage.setItem(ADMIN_SESSION_KEY, r.data.sessionToken);
                 sessionStorage.setItem(ADMIN_AUTH_KEY, 'yes');

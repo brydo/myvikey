@@ -57,6 +57,56 @@ logo in `CARD_PASSWORDS` under `yourmenu:appearance`; no additional binding is n
 Only a signed-in admin can change it. Changes may take time to propagate through
 Cloudflare KV. Restoring defaults also removes the saved logo.
 
+### Shared admin two-factor authentication
+
+Two-factor authentication is disabled until `ADMIN_MFA_REQUIRED` is set to
+`true` for the Pages environment and that environment is redeployed. When
+enabled, sign in through `/admin/` with the existing admin password and a
+six-digit authenticator-app code. Codes are single-use across all sign-ins.
+Existing password-only sessions stop working. The older pet and Santa admin
+logins no longer provide a bypass; the Santa submissions viewer also uses the
+shared admin session rather than `FORM_VIEWER_SECRET`. Public page passwords,
+customer accounts and Lost & Found tag links are unchanged.
+
+Do not enable it without an independent test and a Cloudflare account recovery
+plan. It requires a separate D1 database bound as `ADMIN_MFA_DB`, plus a
+separate 20-byte Base32 `ADMIN_MFA_SECRET` stored as a Pages secret. Do not
+reuse existing database keys, change the Lost & Found Worker secrets or share
+the authenticator key or codes. Keep Cloudflare account access secured with
+its own MFA.
+
+1. In a separate test environment, create a dedicated empty D1 database and
+   apply `migrations/admin-mfa/0001_state.sql`. Bind it only to that
+   environment as `ADMIN_MFA_DB`; never use production resources for preview.
+2. In a private terminal, create a private directory and generate a key with
+   `node scripts/admin-mfa-setup.mjs create PRIVATE_KEY_FILE`. This command
+   refuses to overwrite a file. Enter the key from that file into an
+   authenticator app as a time-based, six-digit, 30-second SHA-1 account.
+   Never paste the key or a code into chat or a ticket.
+3. Before enabling MFA, confirm the app produces a matching code. For example,
+   in Bash run `read -rs -p 'Authenticator code: ' code; echo; printf '%s' "$code" | node scripts/admin-mfa-setup.mjs verify PRIVATE_KEY_FILE; unset code`.
+   Do not proceed unless it reports that the authenticator is verified.
+4. Configure that environment's `ADMIN_MFA_SECRET` as a secret using the
+   private key file. Set `ADMIN_MFA_REQUIRED` to `true`, redeploy, and test
+   sign-in, rejected codes, replay rejection, every admin section and public
+   page flows. Use only synthetic credentials and data in the test environment.
+   The production-origin check requires a test-only origin adaptation for a
+   separate Pages hostname; do not weaken the production origin check.
+5. After review and explicit production approval, repeat setup with a *new*
+   key and separate production D1 database. Verify the app against the new key
+   before setting the production flag and redeploying. Check all admin
+   sections and the existing public flows before relying on the change.
+
+Incorrect codes are limited globally to five attempts in five minutes after a
+correct password. D1 failures block two-factor sign-in rather than bypass it.
+Do not reset or share the MFA database: it prevents code reuse. If a phone is
+lost, an authorized Cloudflare administrator can enrol a replacement app,
+verify a new secret privately, replace `ADMIN_MFA_SECRET` and redeploy.
+Changing the secret invalidates existing MFA sessions. A newly enrolled app
+may need to wait for the next code if the prior code was already used; an
+attempt lock expires after five minutes. Cloudflare account
+access is required for this recovery; no recovery codes are provided.
+
 ### Lost & Found admin
 
 The Lost & Found admin needs the companion Worker changes, its batch-table

@@ -1,18 +1,22 @@
 // Santa order submissions viewer.
+import { adminMfaRequired, validateSharedAdminCookie, validateSameOriginMutation } from '../lib/auth.js';
 const SUBMISSION_ID = /^sub_\d+_[a-z0-9]*$/;
 
 function reply(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-function authorized(request, env) {
-  const url = new URL(request.url);
+async function authorized(request, env) {
+  if (adminMfaRequired(env)) {
+    if (request.method === 'DELETE' && !validateSameOriginMutation(request)) return false;
+    return !!await validateSharedAdminCookie(env, request);
+  }
   const secret = request.headers.get('x-form-viewer-secret');
   return !!secret && !!env.FORM_VIEWER_SECRET && secret === env.FORM_VIEWER_SECRET;
 }
 
 export async function onRequestGet({ request, env }) {
-  if (!authorized(request, env)) return reply({ error: 'Unauthorized' }, 401);
+  if (!await authorized(request, env)) return reply({ error: 'Unauthorized', adminLoginRequired: adminMfaRequired(env) }, 401);
   if (!env.FORM_SUBMISSIONS) return reply({ error: 'Submission storage is unavailable' }, 503);
 
   const url = new URL(request.url);
@@ -43,7 +47,8 @@ export async function onRequestGet({ request, env }) {
     }));
     return reply({
       submissions: records.filter(Boolean),
-      cursor: page.list_complete ? null : page.cursor
+      cursor: page.list_complete ? null : page.cursor,
+      sharedLogin: adminMfaRequired(env)
     });
   } catch (error) {
     console.error('Unable to read Santa submissions:', error);
@@ -52,7 +57,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestDelete({ request, env }) {
-  if (!authorized(request, env)) return reply({ error: 'Unauthorized' }, 401);
+  if (!await authorized(request, env)) return reply({ error: 'Unauthorized', adminLoginRequired: adminMfaRequired(env) }, 401);
   if (!env.FORM_SUBMISSIONS) return reply({ error: 'Submission storage is unavailable' }, 503);
 
   const id = new URL(request.url).searchParams.get('id');

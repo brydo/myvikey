@@ -3,7 +3,10 @@ const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 
-const source = readFileSync(`${__dirname}/submissions.js`, 'utf8').replace(/^export /gm, '');
+const source = readFileSync(`${__dirname}/submissions.js`, 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+const auth = { crypto, TextEncoder, Uint8Array, Date, URL, console };
+runInNewContext(readFileSync(`${__dirname}/../lib/auth.js`, 'utf8')
+  .replace(/^import .*$/gm, '').replace(/^export const /gm, 'var ').replace(/^export /gm, ''), auth);
 
 function createApp() {
   const records = new Map([
@@ -12,10 +15,11 @@ function createApp() {
     ['rsvp:reply', '{"name":"Guest"}'],
     ['index_submissions', JSON.stringify([{ id: 'sub_100_a', child_name: 'Sam' }, { id: 'sub_101_b' }])]
   ]);
-  const context = { Response, URL, console };
+  const context = { Response, URL, console, ...auth };
   runInNewContext(source, context);
   const env = {
     FORM_VIEWER_SECRET: 'secret',
+    ADMIN_SESSIONS: { async get() { return null; } },
     FORM_SUBMISSIONS: {
       async get(key) { return records.get(key) || null; },
       async put(key, value) { records.set(key, value); },
@@ -32,11 +36,11 @@ function createApp() {
       }
     }
   };
-  async function request(method, query = '', secret = 'secret') {
+  async function request(method, query = '', secret = 'secret', cookie = '') {
     const handler = method === 'DELETE' ? context.onRequestDelete : context.onRequestGet;
     return handler({
       request: new Request(`https://vi-key.uk/api/submissions${query}`, {
-        method, headers: { 'x-form-viewer-secret': secret }
+        method, headers: { 'x-form-viewer-secret': secret, cookie, origin: 'https://vi-key.uk' }
       }),
       env
     });
@@ -59,6 +63,19 @@ test('lists actual Santa records in pages without exposing unrelated KV records'
   const next = await (await app.request('GET', '?cursor=1')).json();
   assert.equal(next.submissions[0].id, 'sub_101_b');
   assert.equal(next.cursor, null);
+});
+
+test('with MFA enabled, the viewer secret alone is rejected and a verified admin cookie works', async () => {
+  const app = createApp();
+  app.env.ADMIN_MFA_REQUIRED = 'true';
+  app.env.ADMIN_MFA_SECRET = 'test-secret';
+  const version = await auth.adminMfaVersion(app.env);
+  app.env.ADMIN_SESSIONS = { async get(token) {
+    return token === 'verified' ? JSON.stringify({ userId: '__admin__', mfaVersion: version, expiresAt: Date.now() + 60000 }) : null;
+  } };
+  assert.equal((await app.request('GET')).status, 401);
+  assert.equal((await app.request('GET', '', '', 'admin_session=verified')).status, 200);
+  assert.equal((await app.request('DELETE', '?id=sub_100_a', '', 'admin_session=verified')).status, 200);
 });
 
 test('reads and deletes only authorized Santa records, including legacy index entries', async () => {
@@ -104,6 +121,7 @@ test('viewer escapes submitted text and reports a failed deletion', async () => 
     confirm: () => true,
     alert: message => alerts.push(message),
     fetch: async (url, options) => {
+      if (url === '/api/submissions') return Response.json({ error: 'Unauthorized' }, { status: 401 });
       if (options.method === 'DELETE') return new Response('{}', { status: 503 });
       return Response.json({ '<img src=x>': '<script>bad()</script>' });
     }

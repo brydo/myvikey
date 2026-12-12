@@ -2,7 +2,8 @@
 // API for managing memorial page passwords with hashing and rate limiting.
 // Actions: set, delete, verify
 
-import { generateSessionToken, hashPassword, verifyPassword, createSession, validateSession, checkRateLimit, recordFailedAttempt, verifyPagePassword } from '../lib/auth.js';
+import { generateSessionToken, hashPassword, verifyPassword, createSession, validateSession, checkRateLimit, recordFailedAttempt, verifyPagePassword, adminMfaRequired, adminMfaVersion, validateSameOriginMutation } from '../lib/auth.js';
+import { verifyAdminMfa } from '../lib/admin-mfa.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -19,7 +20,7 @@ export async function onRequestPost(context) {
     return Response.json({ success: false, error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const { action, id, password } = body;
+  const { action, id, password, code } = body;
 
   // Get client IP for rate limiting
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
@@ -74,6 +75,9 @@ export async function onRequestPost(context) {
 
       const stored = await env.MEMORIAL_PASSWORDS.get(safeId);
       if (!stored) {
+        if (safeId === '__admin__' && adminMfaRequired(env)) {
+          return Response.json({ success: false, error: 'Admin login is not configured.' }, { status: 503 });
+        }
         // No password set for this page (allow viewing)
         return Response.json({ success: true });
       }
@@ -100,8 +104,28 @@ export async function onRequestPost(context) {
 
       const isValid = await verifyPassword(password, stored);
       if (isValid) {
+        let mfaVersion = null;
+        if (adminMfaRequired(env)) {
+          if (!validateSameOriginMutation(request)) {
+            return Response.json({ success: false, error: 'Cross-origin request rejected.' }, { status: 403 });
+          }
+          if (!code) return Response.json({ success: false, mfaRequired: true, error: 'Enter your authenticator code.' }, { status: 401 });
+          try {
+            const result = await verifyAdminMfa(env, code);
+            if (result === 'limited') {
+              return Response.json({ success: false, error: 'Too many verification attempts. Try again later.' }, { status: 429 });
+            }
+            if (result !== 'verified') {
+              return Response.json({ success: false, mfaRequired: true, error: 'Invalid or already used code.' }, { status: 401 });
+            }
+            mfaVersion = await adminMfaVersion(env);
+          } catch (error) {
+            console.error('Admin two-factor verification failed', error);
+            return Response.json({ success: false, error: 'Admin verification is unavailable.' }, { status: 503 });
+          }
+        }
         const token = generateSessionToken();
-        const session = await createSession(env, token, '__admin__');
+        const session = await createSession(env, token, '__admin__', mfaVersion);
         return Response.json({ success: true, sessionToken: token, expiresAt: session.expiresAt });
       }
 

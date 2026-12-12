@@ -28,7 +28,11 @@
         if (token) headers['X-Admin-Session'] = token;
         var resp = await fetch(path, { method: 'POST', headers: headers, body: JSON.stringify(payload) });
         var data = await resp.json().catch(function () { return {}; });
-        if (!resp.ok || !data.success) throw new Error(data.error || 'Request failed');
+        if (!resp.ok || !data.success) {
+            var error = new Error(data.error || 'Request failed');
+            error.mfaRequired = data.mfaRequired === true;
+            throw error;
+        }
         return data;
     }
 
@@ -45,8 +49,10 @@
         button.disabled = true;
         msg.textContent = '';
         try {
+            var code = document.getElementById('mfaCode');
             var login = await post('/api/password', {
-                action: 'verify', id: '__admin__', password: document.getElementById('password').value
+                action: 'verify', id: '__admin__', password: document.getElementById('password').value,
+                code: code ? code.value : ''
             });
             if (!login.sessionToken) throw new Error('Admin session could not be started.');
             await post('/api/admin-session', { action: 'start' }, login.sessionToken);
@@ -54,6 +60,15 @@
             form.reset();
             show(true, login.expiresAt);
         } catch (error) {
+            if (error.mfaRequired) {
+                var field = document.getElementById('mfaField');
+                if (!field) { window.location.assign('/admin/'); return; }
+                field.hidden = false;
+                var codeInput = document.getElementById('mfaCode');
+                codeInput.required = true;
+                codeInput.value = '';
+                codeInput.focus();
+            }
             msg.textContent = error.message === 'Request failed' ? 'Unable to sign in.' : error.message;
         } finally {
             button.disabled = false;
@@ -68,5 +83,19 @@
 
     var token = sessionStorage.getItem('adminSessionToken');
     var until = Number(sessionStorage.getItem('mycard_admin_authed_until') || 0);
-    if (token && until > Date.now()) show(true, until);
+    if (token && until > Date.now()) {
+        var loginButton = form.querySelector('button');
+        loginButton.disabled = true;
+        post('/api/admin-session', { action: 'start' }, token).then(function () {
+            if (sessionStorage.getItem('adminSessionToken') !== token) return;
+            show(true, until);
+        }).catch(function () {
+            if (sessionStorage.getItem('adminSessionToken') !== token) return;
+            clearSession();
+            show(false);
+            msg.textContent = 'Please sign in again.';
+        }).finally(function () {
+            loginButton.disabled = false;
+        });
+    }
 })();
