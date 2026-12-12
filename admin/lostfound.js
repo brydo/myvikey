@@ -98,7 +98,7 @@
   document.getElementById('createBatch').addEventListener('submit', async function (event) {
     event.preventDefault();
     var count = Number(document.getElementById('count').value);
-    if (!Number.isInteger(count) || count < 1 || count > 1000) { status.textContent = 'Choose a whole number between 1 and 1,000.'; return; }
+    if (!Number.isInteger(count) || count < 1 || count > 50) { status.textContent = 'Choose a whole number between 1 and 50.'; return; }
     if (!window.confirm('Create ' + count + ' tags in the live database?')) return;
     var button = event.currentTarget.querySelector('button');
     button.disabled = true;
