@@ -4,6 +4,7 @@ const { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } = require('
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
+const bcrypt = require('bcryptjs');
 
 test('preview prepares only matching empty test resources and isolated credentials', t => {
   const dir = mkdtempSync(join(tmpdir(), 'admin-mfa-preview-test-'));
@@ -34,6 +35,8 @@ console.log(JSON.stringify(value));
   assert.equal(config.d1_databases[0].database_id, id);
   assert.equal(config.vars.ADMIN_MFA_REQUIRED, 'true');
   assert.equal(statSync(join(destination, 'password')).mode & 0o777, 0o600);
+  assert.equal(bcrypt.compareSync(readFileSync(join(destination, 'password'), 'utf8').trim(),
+    readFileSync(join(destination, 'admin-hash'), 'utf8')), true);
   assert.match(readFileSync(join(destination, 'public/admin/index.html'), 'utf8'), /TEST ONLY/);
   const auth = readFileSync(join(destination, 'functions/lib/auth.js'), 'utf8');
   assert.match(auth, new RegExp(`https://${config.name}\\.pages\\.dev`));

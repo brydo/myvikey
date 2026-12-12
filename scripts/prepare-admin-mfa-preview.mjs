@@ -66,8 +66,8 @@ symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
 
 const password = randomBytes(18).toString('base64url');
 const secret = new Secret({ size: 20 }).base32;
-for (const [file, value] of [['password', password], ['test-key', secret], ['admin-hash', bcrypt.hashSync(password, 12)]]) {
-  writeFileSync(join(dir, file), value + '\n', { mode: 0o600, flag: 'wx' });
+for (const [file, value] of [['password', password + '\n'], ['test-key', secret + '\n'], ['admin-hash', bcrypt.hashSync(password, 12)]]) {
+  writeFileSync(join(dir, file), value, { mode: 0o600, flag: 'wx' });
 }
 writeFileSync(join(dir, 'wrangler.json'), JSON.stringify({
   name, compatibility_date: '2025-01-01', pages_build_output_dir: './public',
