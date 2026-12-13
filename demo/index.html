@@ -16,7 +16,7 @@ h1{font-size:1.5rem;margin:.4em 0}h2{font-size:1.1rem;margin:1.2em 0 .4em}
 a{color:var(--accent)}
 label{display:block;font-weight:600;margin:12px 0 4px}
 .hint{color:var(--mute);font-size:.875rem;font-weight:400}
-input[type=text],input[type=tel],input[type=file],select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+input[type=text],input[type=tel],input[type=email],input[type=file],select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
 input[type=file]::file-selector-button{margin-right:12px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
 textarea{min-height:80px}
 .opt{display:flex;gap:8px;align-items:center;font-weight:400;margin:6px 0}
@@ -79,6 +79,10 @@ textarea{min-height:80px}
 <input type="tel" id="phone" name="phone" maxlength="30" required autocomplete="tel" value="">
 <div class="hint">On a real tag, this is stored encrypted and only shown to a finder who passes a bot check.</div>
 
+<label for="recovery-email">Email for account recovery <span class="hint">(use fictional details)</span></label>
+<input type="email" id="recovery-email" name="recoveryEmail" maxlength="254" required autocomplete="off">
+<p class="hint">For a real tag, verify your email to activate it and recover your manage link later. It is not shown to finders.</p>
+
 <label>How can a finder contact you?</label>
 <label class="opt"><input type="checkbox" name="methods" value="call"> Call</label>
 <label class="opt"><input type="checkbox" name="methods" value="whatsapp"> WhatsApp</label>
@@ -88,16 +92,23 @@ textarea{min-height:80px}
 <label class="opt"><input type="radio" name="revealMode" value="always"> Always (recommended: a finder can reach you before you know your pet is missing)</label>
 <label class="opt"><input type="radio" name="revealMode" value="lostonly" checked> Only while the tag is marked lost</label>
 
-<p class="small">On a real tag, the service stores only what you enter here to help a finder return your pet or item. No tracking, no cookies. See the <a href="https://vi-key.uk/privacy/">privacy notice</a>.</p>
-<button class="btn" id="activate-tag" type="button">Activate tag</button>
+<p class="small">On a real tag, your details are used to provide the tag and recovery service. See the <a href="https://vi-key.uk/privacy/">privacy notice</a>.</p>
+<button class="btn" id="activate-tag" type="button">Send verification email</button>
 </form>
+</section>
+
+<section id="verify-email" hidden>
+<h1>Check your email</h1>
+<p>For a real tag, you would open the verification email and confirm before the tag activates.</p>
+<p><strong>Demo only:</strong> no email was sent or saved.</p>
+<button class="btn" id="demo-confirm-email" type="button">Simulate email confirmation</button>
 </section>
 
 <section id="save-link" hidden>
 <p class="small">Step 2 · Save your private manage link</p>
 <h1>Keep your manager link safe</h1>
 <div class="card">
-<p><strong>On a real tag, this private link is the key to managing it.</strong> Anyone with the link can edit or delete the tag, and it is only shown once after activation. Save it somewhere secure.</p>
+<p><strong>On a real tag, this private link is the key to managing it.</strong> Anyone with the link can edit or delete the tag, and it is only shown once after activation. Save it somewhere secure. If you lose it, you can request a new link through your verified email.</p>
 <p class="small">This demo does not create a real tag or manager link. The buttons below are examples only.</p>
 <div class="mono">Demo only — no manager link was created</div>
 <button class="btn sec" type="button" data-demo-share>Copy link</button>
@@ -144,6 +155,15 @@ textarea{min-height:80px}
 </div>
 </div>
 <button class="btn sec" id="open-manager" type="button">Open owner manager</button>
+<button class="btn sec" id="open-recovery" type="button">Try recovering a manage link</button>
+</section>
+
+<section id="recovery" hidden>
+<h1>Recover your tag</h1>
+<p>On a real tag, a recovery link is sent to the verified email. Confirming it replaces the old manage link.</p>
+<p><strong>Demo only:</strong> no email is sent and no link is changed.</p>
+<button class="btn" id="demo-recover" type="button">Simulate email recovery</button>
+<button class="btn sec" id="cancel-recovery" type="button">Return to finder view</button>
 </section>
 
 <section id="manager" hidden>
@@ -173,9 +193,11 @@ textarea{min-height:80px}
   function showName(){return tag.kind!=='pet'||!tag.hideNameUntilLost||lost}
   function show(view){
     $('setup').hidden=view!=='setup';
+    $('verify-email').hidden=view!=='verify-email';
     $('save-link').hidden=view!=='save-link';
     $('finder').hidden=view!=='finder';
     $('manager').hidden=view!=='manager';
+    $('recovery').hidden=view!=='recovery';
     window.scrollTo(0,0);
   }
   function updateKind(){
@@ -278,10 +300,17 @@ textarea{min-height:80px}
     }
     $('link-confirm-form').elements.linkSaved.checked=false;
     $('share-status').textContent='';
-    show('save-link');
+    show('verify-email');
   }
   form.addEventListener('submit',activate);
   $('activate-tag').addEventListener('click',function(){activate()});
+  $('demo-confirm-email').addEventListener('click',function(){show('save-link')});
+  $('open-recovery').addEventListener('click',function(){show('recovery')});
+  $('cancel-recovery').addEventListener('click',function(){show('finder')});
+  $('demo-recover').addEventListener('click',function(){
+    $('link-confirm-form').elements.linkSaved.checked=false;
+    show('save-link');
+  });
   document.querySelectorAll('[data-demo-share]').forEach(function(button){
     button.addEventListener('click',function(){
       $('share-status').textContent='Demo only: no manager link was copied or sent.';

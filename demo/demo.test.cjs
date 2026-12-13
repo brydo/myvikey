@@ -11,7 +11,7 @@ function loadDemo() {
     if (nodes[id]) return nodes[id];
     const classes = new Set(id === 'code-error' ? ['hidden'] : []);
     nodes[id] = {
-      hidden: ['finder', 'manager', 'save-link', 'lost-banner', 'lost-preview', 'finder-photo', 'finder-learn', 'manager-name-setting', 'contact-details', 'contact-owner', 'contact-call', 'contact-whatsapp', 'contact-sms', 'no-methods', 'contact-unavailable'].includes(id),
+      hidden: ['finder', 'manager', 'save-link', 'verify-email', 'recovery', 'lost-banner', 'lost-preview', 'finder-photo', 'finder-learn', 'manager-name-setting', 'contact-details', 'contact-owner', 'contact-call', 'contact-whatsapp', 'contact-sms', 'no-methods', 'contact-unavailable'].includes(id),
       required: false, checked: false, value: '', textContent: '', handlers: {},
       className: '', focused: false, scrolls: 0, src: '', alt: '', onerror: null,
       classList: {
@@ -90,6 +90,7 @@ test('demo notice stays above every view and activation cannot post to the live 
   assert.match(html, /id="finder"/);
   assert.match(html, /id="manager"/);
   assert.match(html, /id="save-link"/);
+  assert.match(html, /id="recovery-email" name="recoveryEmail" maxlength="254" required/);
   assert.match(html, /Demo only — no manager link was created/);
   assert.match(html, /name="linkSaved" required/);
   assert.match(html, /<input type="file" id="photo" name="photo" accept="image\/\*">/);
@@ -131,6 +132,10 @@ test('activation requires acknowledging the private manager link before entering
   assert.equal(prevented, true);
   assert.equal(node('code-error').classList.contains('hidden'), true);
   assert.equal(node('setup').hidden, true);
+  assert.equal(node('verify-email').hidden, false);
+  assert.equal(node('save-link').hidden, true);
+  node('demo-confirm-email').handlers.click();
+  assert.equal(node('verify-email').hidden, true);
   assert.equal(node('save-link').hidden, false);
   assert.equal(node('finder').hidden, true);
   assert.equal(node('manager').hidden, true);
@@ -185,6 +190,21 @@ test('activation requires acknowledging the private manager link before entering
   assert.equal(location.href, '/demo/');
 });
 
+test('recovery is simulated without sending email or changing a real link', () => {
+  const { linkForm, node } = loadDemo();
+  node('code').value = 'DEMO1234';
+  node('activate-tag').handlers.click();
+  node('demo-confirm-email').handlers.click();
+  linkForm.elements.linkSaved.checked = true;
+  linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
+  node('open-recovery').handlers.click();
+  assert.equal(node('recovery').hidden, false);
+  node('demo-recover').handlers.click();
+  assert.equal(node('recovery').hidden, true);
+  assert.equal(node('save-link').hidden, false);
+  assert.equal(linkForm.elements.linkSaved.checked, false);
+});
+
 test('item lost preview matches the finder alert and contact remains available when always selected', () => {
   const { kind, linkForm, revealMode, node } = loadDemo();
   kind.value = 'item';
@@ -192,6 +212,7 @@ test('item lost preview matches the finder alert and contact remains available w
   revealMode.value = 'always';
   node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
+  node('demo-confirm-email').handlers.click();
   linkForm.elements.linkSaved.checked = true;
   linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
   node('open-manager').handlers.click();
@@ -212,6 +233,7 @@ test('finder displays the sample photo when no upload is selected', () => {
   const { form, linkForm, node } = loadDemo();
   node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
+  node('demo-confirm-email').handlers.click();
   linkForm.elements.linkSaved.checked = true;
   linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
   assert.equal(node('finder-photo').src, 'https://pub-07ed0b0955a4401f9956c3ca7a33c40e.r2.dev/Demoonlylost.jpg');
