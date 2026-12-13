@@ -1,6 +1,7 @@
 (function () {
   var sections = document.getElementById('sections');
   var status = document.getElementById('status');
+  var batchStatus = document.getElementById('batchStatus');
   var batches = document.getElementById('batches');
   var tags = document.getElementById('tags');
   var counts = document.getElementById('counts');
@@ -94,7 +95,17 @@
   }
   document.getElementById('refreshTags').addEventListener('click', function () { refresh(refreshTags); });
   tagFilter.addEventListener('change', function () { refresh(refreshTags); });
-  document.getElementById('refreshBatches').addEventListener('click', function () { refresh(refreshBatches); });
+  document.getElementById('refreshBatches').addEventListener('click', async function (event) {
+    var button = event.currentTarget;
+    button.disabled = true;
+    batchStatus.textContent = 'Refreshing batches…';
+    try {
+      await refreshBatches();
+      if (!sections.hidden) batchStatus.textContent = 'Batch list refreshed.';
+    } catch (error) {
+      if (!sections.hidden) batchStatus.textContent = 'Could not refresh batches: ' + error.message;
+    } finally { button.disabled = false; }
+  });
   document.getElementById('createBatch').addEventListener('submit', async function (event) {
     event.preventDefault();
     var count = Number(document.getElementById('count').value);
@@ -112,7 +123,7 @@
   });
   document.addEventListener('admin-session-change', function (event) {
     if (event.detail.signedIn) refresh(function () { return Promise.all([refreshBatches(), refreshTags()]); });
-    else { batches.replaceChildren(); tags.replaceChildren(); counts.textContent = ''; status.textContent = ''; }
+    else { batches.replaceChildren(); tags.replaceChildren(); counts.textContent = ''; status.textContent = ''; batchStatus.textContent = ''; }
   });
   if (!sections.hidden) refresh(function () { return Promise.all([refreshBatches(), refreshTags()]); });
 })();
