@@ -14,6 +14,7 @@ h1,h2{color:var(--accent);font-weight:500;letter-spacing:.5px;line-height:1.2}
 h1{font-size:1.5rem;margin:.4em 0}h2{font-size:1.1rem;margin:1.2em 0 .4em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 a{color:var(--accent)}
+summary{cursor:pointer}
 label{display:block;font-weight:600;margin:12px 0 4px}
 .hint{color:var(--mute);font-size:.875rem;font-weight:400}
 input[type=text],input[type=tel],input[type=email],input[type=file],select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
@@ -181,6 +182,17 @@ textarea{min-height:80px}
 <div class="banner" id="lost-preview" hidden></div>
 <button class="btn danger" id="toggle-lost" type="button">Mark as lost</button>
 </div>
+<details class="card">
+<summary>Recovery email <span class="small">(verified)</span></summary>
+<p>A recovery email is set. Verify a new address to replace it.</p>
+<p class="small">Wait for the email and confirm its link. Requesting another email makes earlier links stop working.</p>
+<form id="demo-recovery-email-form">
+<label for="demo-manager-email">Email address <span class="hint">(use fictional details)</span></label>
+<input type="email" id="demo-manager-email" required maxlength="254" autocomplete="off">
+<button class="btn sec" type="submit">Send verification email</button>
+<p class="small" id="demo-recovery-email-status" role="status"></p>
+</form>
+</details>
 <button class="btn sec" id="view-finder" type="button">See what a finder sees</button>
 </section>
 
@@ -325,6 +337,10 @@ textarea{min-height:80px}
     show('finder');
   });
   $('open-manager').addEventListener('click',function(){show('manager')});
+  $('demo-recovery-email-form').addEventListener('submit',function(e){
+    e.preventDefault();
+    $('demo-recovery-email-status').textContent='Demo only: no email was sent or saved. On a real tag, confirm the link in your email to change the address.';
+  });
   $('view-finder').addEventListener('click',function(){updateFinder();show('finder')});
   $('contact-owner').addEventListener('click',function(){
     this.hidden=true;
