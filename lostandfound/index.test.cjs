@@ -1,0 +1,23 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+
+test('landing page presents the pet tag journey and retains working actions', () => {
+  const html = readFileSync(`${__dirname}/index.html`, 'utf8');
+  const headings = [...html.matchAll(/<h[12]>(.*?)<\/h[12]>/g)].map(match => match[1]);
+  assert.deepEqual(headings, [
+    'Lost &amp; Found',
+    'How It Works',
+    'Why Pet Owners Choose V I Key®',
+    "You're in control",
+    'Try the demo',
+    'Get your tag'
+  ]);
+  assert.match(html, /<meta name="description" content="[^"]*from £4\.99/);
+  assert.match(html, /Pay once \(from £4\.99\)/);
+  assert.match(html, /href="\/demo\/">Try the Live Demo<\/a>/);
+  assert.match(html, /href="\/demo\/">Open the demo<\/a>/);
+  assert.match(html, /href="mailto:vikeyshop@outlook\.com\?subject=Lost%20%26%20Found%20tag%20enquiry">Email us<\/a>/);
+  assert.match(html, /<details>\s*<summary>Phone Compatibility<\/summary>/);
+  assert.match(html, /A tag can help a finder contact you, but it doesn't track a pet or item\./);
+});
