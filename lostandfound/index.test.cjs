@@ -20,5 +20,8 @@ test('landing page presents the pet tag journey and retains working actions', ()
   assert.match(html, /href="\/demo\/">Open the demo<\/a>/);
   assert.match(html, /href="mailto:vikeyshop@outlook\.com\?subject=Lost%20%26%20Found%20tag%20enquiry">Email us<\/a>/);
   assert.match(html, /<details>\s*<summary>Phone Compatibility<\/summary>/);
+  assert.match(html, /<img class="finish-banner" src="https:\/\/pub-07ed0b0955a4401f9956c3ca7a33c40e\.r2\.dev\/banner\.webp"[^>]+alt="[^"]+"[^>]+loading="lazy">/);
+  assert.ok(html.indexOf('class="finish-banner"') > html.indexOf('<h2>Get your tag</h2>'));
+  assert.ok(html.indexOf('class="finish-banner"') < html.indexOf("A tag can help a finder contact you"));
   assert.match(html, /A tag can help a finder contact you, but it doesn't track a pet or item\./);
 });
