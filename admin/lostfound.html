@@ -29,7 +29,9 @@
             <p>If creation is interrupted, refresh the batch list before retrying to avoid duplicates.</p>
             <h2>Saved batches</h2>
             <p>Download and save each CSV securely. It contains original claim codes, including for tags that may already be claimed or deleted.</p>
+            <p>Only batches created on this page appear here. Refreshing checks the list; it does not create tags or recover older Codespace CSVs.</p>
             <button id="refreshBatches" type="button">Refresh batches</button>
+            <p id="batchStatus" role="status" aria-live="polite"></p>
             <ul id="batches"></ul>
             <h2>Tags</h2>
             <p id="counts"></p>
