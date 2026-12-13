@@ -47,7 +47,28 @@
         } catch (error) { status.textContent = error.message; }
         finally { download.disabled = false; }
       });
-      item.append(download);
+      var removeBatch = document.createElement('button');
+      removeBatch.type = 'button';
+      removeBatch.textContent = 'Remove saved copy';
+      removeBatch.addEventListener('click', async function () {
+        var confirmText = 'REMOVE ' + batch.id;
+        var confirmation = window.prompt('Only continue if you have downloaded this CSV and stored it safely. This permanently deletes the saved copy of its claim codes (the tags stay valid). Type ' + confirmText);
+        if (confirmation !== confirmText) return;
+        removeBatch.disabled = true;
+        try {
+          await request('removebatch', { method: 'POST', body: JSON.stringify({ id: batch.id, confirm: confirmation }) });
+          if (sections.hidden) return;
+          status.textContent = 'Saved batch copy removed.';
+          try { await refreshBatches(); }
+          catch (error) {
+            if (!sections.hidden) status.textContent = 'Saved batch copy removed, but the list could not be refreshed: ' + error.message;
+          }
+        } catch (error) {
+          if (!sections.hidden) status.textContent = 'Could not confirm removal: ' + error.message + ' Refresh the batch list before retrying.';
+        }
+        finally { removeBatch.disabled = false; }
+      });
+      item.append(download, removeBatch);
       batches.append(item);
     });
   }

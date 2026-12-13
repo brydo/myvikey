@@ -17,6 +17,7 @@ export async function onRequest({ request, env }) {
   else if (request.method === 'GET' && action === 'download' && /^[A-Za-z0-9_-]{22}$/.test(url.searchParams.get('id') || '')) {
     path = '/batches/' + url.searchParams.get('id');
   } else if (request.method === 'POST' && action === 'create') path = '/batches';
+  else if (request.method === 'POST' && action === 'removebatch') path = '/batches/delete';
   else if (request.method === 'POST' && action === 'delete') path = '/delete';
   else return json({ error: 'Unknown action.' }, 400);
 
