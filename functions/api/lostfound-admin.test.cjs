@@ -47,6 +47,15 @@ test('only known actions and valid batch identifiers are forwarded', async () =>
   assert.equal(a.calls[0].url, 'https://lostfound-admin.internal/batches/abcdefghijklmnopqrstuv');
 });
 
+test('removing a saved batch is POST-only and forwarded to the batch delete route', async () => {
+  const a = app();
+  assert.equal((await a.call('removebatch')).status, 400);
+  assert.equal((await a.call('removebatch', { method: 'POST', body: 'x'.repeat(1025) })).status, 413);
+  assert.equal(a.calls.length, 0);
+  assert.equal((await a.call('removebatch', { method: 'POST', body: '{}' })).status, 200);
+  assert.equal(a.calls[0].url, 'https://lostfound-admin.internal/batches/delete');
+});
+
 test('unconfigured service reports an error without forwarding', async () => {
   const a = app();
   delete a.env.LOSTFOUND_ADMIN;

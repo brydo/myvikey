@@ -3,14 +3,14 @@ const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 
-function page(fetch) {
+function page(fetch, prompt = () => '') {
   const elements = {};
   function element(id) {
     return elements[id] ||= {
       hidden: id === 'sections', textContent: '', disabled: false, children: [],
       addEventListener(name, fn) { this[name] = fn; },
       replaceChildren() { this.children = []; this.textContent = ''; },
-      append(child) { this.children.push(child); }
+      append(...nodes) { this.children.push(...nodes); }
     };
   }
   const document = {
@@ -20,7 +20,7 @@ function page(fetch) {
   };
   runInNewContext(readFileSync(`${__dirname}/lostfound.js`, 'utf8'), {
     document, fetch, sessionStorage: { getItem() { return 'test-session'; } },
-    Date, URL, setTimeout, window: {}
+    Date, URL, setTimeout, window: { prompt }
   });
   element('sections').hidden = false;
   const button = element('refreshBatches');
@@ -76,4 +76,40 @@ test('signing out during refresh does not display stale results', async () => {
   assert.equal(p.element('batchStatus').textContent, '');
   assert.equal(p.element('batches').textContent, '');
   assert.equal(p.button.disabled, false);
+});
+
+test('removing a saved batch needs the exact typed confirmation', async () => {
+  const id = 'abcdefghijklmnopqrstuv';
+  const requests = [];
+  let answer = 'REMOVE wrong';
+  const p = page(async (path, options) => {
+    requests.push({ path, options });
+    return Response.json(path.endsWith('batches')
+      ? { batches: [{ id, created_at: 0, tag_count: 1 }] } : { removed: true });
+  }, () => answer);
+  await p.click();
+  const remove = p.element('batches').children[0].children.find(c => c.textContent === 'Remove saved copy');
+  await remove.click();
+  assert.deepEqual(requests.map(r => r.path), ['/api/lostfound-admin?action=batches']);
+  answer = `REMOVE ${id}`;
+  await remove.click();
+  const removal = requests.find(r => r.path === '/api/lostfound-admin?action=removebatch');
+  assert.equal(removal.options.method, 'POST');
+  assert.deepEqual(JSON.parse(removal.options.body), { id, confirm: answer });
+  assert.equal(p.element('status').textContent, 'Saved batch copy removed.');
+});
+
+test('a failed refresh after removal reports that the saved copy was removed', async () => {
+  const id = 'abcdefghijklmnopqrstuv';
+  let listRequests = 0;
+  const p = page(async path => {
+    if (path.endsWith('batches')) {
+      if (++listRequests > 1) return Response.json({ error: 'List unavailable.' }, { status: 503 });
+      return Response.json({ batches: [{ id, created_at: 0, tag_count: 1 }] });
+    }
+    return Response.json({ removed: true });
+  }, () => `REMOVE ${id}`);
+  await p.click();
+  await p.element('batches').children[0].children.find(c => c.textContent === 'Remove saved copy').click();
+  assert.match(p.element('status').textContent, /Saved batch copy removed, but the list could not be refreshed: List unavailable/);
 });
