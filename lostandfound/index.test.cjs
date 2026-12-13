@@ -15,7 +15,8 @@ test('landing page presents the pet tag journey and retains working actions', ()
   ]);
   assert.match(html, /<meta name="description" content="[^"]*from £4\.99/);
   assert.match(html, /Pay once \(from £4\.99\)/);
-  assert.match(html, /href="\/demo\/">Try the Live Demo<\/a>/);
+  assert.match(html, /<a class="button" href="#get-your-tag">Get Your Tag<\/a>/);
+  assert.match(html, /<section class="card" id="get-your-tag">\s*<h2>Get your tag<\/h2>/);
   assert.match(html, /href="\/demo\/">Open the demo<\/a>/);
   assert.match(html, /href="mailto:vikeyshop@outlook\.com\?subject=Lost%20%26%20Found%20tag%20enquiry">Email us<\/a>/);
   assert.match(html, /<details>\s*<summary>Phone Compatibility<\/summary>/);

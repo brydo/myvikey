@@ -23,6 +23,7 @@
             --footer-bg: #121a1c;
         }
         * { box-sizing: border-box; }
+        @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
         body {
             margin: 0;
             background: var(--bg-gradient);
@@ -138,7 +139,7 @@
         <p>One tap helps bring your much-loved pet—or treasured item—back home.</p>
         <p>Smart NFC tags for dogs and cats, as well as keys, bags and other items.</p>
         <p class="hero-highlight">Pay once (from £4.99) • Zero monthly subscriptions • No app required</p>
-        <a class="button" href="/demo/">Try the Live Demo</a>
+        <a class="button" href="#get-your-tag">Get Your Tag</a>
         <p class="note">Available at participating UK stockists—or order direct below.</p>
     </div>
 
@@ -177,7 +178,7 @@
         </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="get-your-tag">
         <h2>Get your tag</h2>
         <p>Buy now in store: ask at reception or at the counter wherever you see a V I Key display.</p>
         <p>Can't find a tag near you, or want to stock them in your shop, vet practice, or groomers? Email us and we'll help.</p>
