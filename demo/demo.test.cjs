@@ -205,6 +205,17 @@ test('recovery is simulated without sending email or changing a real link', () =
   assert.equal(linkForm.elements.linkSaved.checked, false);
 });
 
+test('manager recovery email is unobtrusive and its form only simulates sending', () => {
+  const { html, node } = loadDemo();
+  const manager = html.slice(html.indexOf('<section id="manager"'), html.indexOf('</section>', html.indexOf('<section id="manager"')));
+  assert.ok(manager.indexOf('<h2>Lost mode</h2>') < manager.indexOf('<summary>Recovery email'));
+  assert.match(manager, /<details class="card">\s*<summary>Recovery email <span class="small">\(verified\)/);
+  let prevented = false;
+  node('demo-recovery-email-form').handlers.submit({ preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.match(node('demo-recovery-email-status').textContent, /no email was sent or saved/);
+});
+
 test('item lost preview matches the finder alert and contact remains available when always selected', () => {
   const { kind, linkForm, revealMode, node } = loadDemo();
   kind.value = 'item';
