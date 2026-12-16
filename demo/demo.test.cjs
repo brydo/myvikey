@@ -122,7 +122,7 @@ test('activation requires acknowledging the private manager link before entering
   let prevented = false;
 
   form.elements.photo.files = [{ type: 'image/png' }];
-  node('activate-tag').handlers.click();
+  form.handlers.submit({ preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(node('setup').hidden, true);
   assert.equal(node('verify-email').hidden, false);
