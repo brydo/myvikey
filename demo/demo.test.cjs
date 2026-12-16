@@ -9,7 +9,7 @@ function loadDemo() {
   const nodes = {};
   function node(id) {
     if (nodes[id]) return nodes[id];
-    const classes = new Set(id === 'code-error' ? ['hidden'] : []);
+    const classes = new Set();
     nodes[id] = {
       hidden: ['finder', 'manager', 'save-link', 'verify-email', 'recovery', 'lost-banner', 'lost-preview', 'finder-photo', 'finder-learn', 'manager-name-setting', 'contact-details', 'contact-owner', 'contact-call', 'contact-whatsapp', 'contact-sms', 'no-methods', 'contact-unavailable'].includes(id),
       required: false, checked: false, value: '', textContent: '', handlers: {},
@@ -40,7 +40,7 @@ function loadDemo() {
   const methods = [{ value: 'call', checked: true }, { value: 'sms', checked: false }];
   const revealMode = { value: 'lostonly' };
   form.elements = {
-    kind, needs: node('needs'), code: node('code'), name: node('name'),
+    kind, needs: node('needs'), name: node('name'),
     desc: node('desc'), temper: node('temper'), note: node('note'),
     phone: node('phone'), hideNameUntilLost: node('hide-name')
   };
@@ -80,8 +80,9 @@ test('demo notice stays above every view and activation cannot post to the live 
   const { html } = loadDemo();
   assert.match(html, /id="demo-notice" role="note"><strong>Demo only\.<\/strong>/);
   assert.ok(html.indexOf('id="demo-notice"') < html.indexOf('<section id="setup">'));
-  assert.match(html, /To try the demo, enter the claim code <strong>DEMO1234<\/strong> below/);
-  assert.match(html, /id="code-hint">Enter <strong>DEMO1234<\/strong> to continue with the demo/);
+  assert.doesNotMatch(html, /id="code"/);
+  assert.doesNotMatch(html, /claim code/i);
+  assert.doesNotMatch(html, /DEMO1234/);
   assert.match(html, /<form class="card" id="activation-form" autocomplete="off">/);
   assert.match(html, /id="activate-tag" type="button"/);
   assert.doesNotMatch(html, /\baction="/);
@@ -120,17 +121,9 @@ test('activation requires acknowledging the private manager link before entering
   const { form, linkForm, shareButtons, location, node } = loadDemo();
   let prevented = false;
 
-  node('code').value = 'WRONG';
-  form.handlers.submit({ preventDefault() { prevented = true; } });
-  assert.equal(node('code-error').classList.contains('hidden'), false);
-  assert.equal(node('setup').hidden, false);
-  assert.equal(node('finder').hidden, true);
-
-  node('code').value = 'DEMO-1234';
   form.elements.photo.files = [{ type: 'image/png' }];
   node('activate-tag').handlers.click();
   assert.equal(prevented, true);
-  assert.equal(node('code-error').classList.contains('hidden'), true);
   assert.equal(node('setup').hidden, true);
   assert.equal(node('verify-email').hidden, false);
   assert.equal(node('save-link').hidden, true);
@@ -192,7 +185,6 @@ test('activation requires acknowledging the private manager link before entering
 
 test('recovery is simulated without sending email or changing a real link', () => {
   const { linkForm, node } = loadDemo();
-  node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
   node('demo-confirm-email').handlers.click();
   linkForm.elements.linkSaved.checked = true;
@@ -221,7 +213,6 @@ test('item lost preview matches the finder alert and contact remains available w
   kind.value = 'item';
   kind.handlers.change();
   revealMode.value = 'always';
-  node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
   node('demo-confirm-email').handlers.click();
   linkForm.elements.linkSaved.checked = true;
@@ -242,7 +233,6 @@ test('item lost preview matches the finder alert and contact remains available w
 
 test('finder displays the sample photo when no upload is selected', () => {
   const { form, linkForm, node } = loadDemo();
-  node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
   node('demo-confirm-email').handlers.click();
   linkForm.elements.linkSaved.checked = true;
@@ -253,7 +243,6 @@ test('finder displays the sample photo when no upload is selected', () => {
 
 test('pet name choice follows activation, lost mode and manager changes', () => {
   const { form, linkForm, node } = loadDemo();
-  node('code').value = 'DEMO1234';
   form.elements.hideNameUntilLost.checked = true;
   form.elements.photo.files = [{ type: 'image/png' }];
   node('activate-tag').handlers.click();
@@ -288,7 +277,6 @@ test('name hiding applies only to pets', () => {
   kind.value = 'item';
   kind.handlers.change();
   form.elements.hideNameUntilLost.checked = true;
-  node('code').value = 'DEMO1234';
   node('activate-tag').handlers.click();
   linkForm.elements.linkSaved.checked = true;
   linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
