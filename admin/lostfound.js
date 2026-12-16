@@ -52,7 +52,7 @@
       removeBatch.textContent = 'Remove saved copy';
       removeBatch.addEventListener('click', async function () {
         var confirmText = 'REMOVE ' + batch.id;
-        var confirmation = window.prompt('Only continue if you have downloaded this CSV and stored it safely. This permanently deletes the saved copy of its claim codes (the tags stay valid). Type ' + confirmText);
+        var confirmation = window.prompt('Only continue if you have downloaded this CSV and stored it safely. This permanently deletes the saved copy of its tag list (the tags stay valid). Type ' + confirmText);
         if (confirmation !== confirmText) return;
         removeBatch.disabled = true;
         try {
@@ -84,6 +84,24 @@
     visible.forEach(function (tag) {
       var item = document.createElement('li');
       item.textContent = tag.id + ' — ' + tag.status + (tag.status === 'active' ? ' — ' + (tag.kind || '') + ': ' + (tag.name || '') : '');
+      if (tag.status === 'active') {
+        var reset = document.createElement('button');
+        reset.type = 'button';
+        reset.textContent = 'Reset ' + tag.id;
+        reset.addEventListener('click', async function () {
+          var confirmText = 'RESET ' + tag.id;
+          var confirmation = window.prompt('Return this tag to unclaimed? Its details, photo and manage link are removed, but the tag keeps working so its owner can activate it again. Type ' + confirmText);
+          if (confirmation !== confirmText) return;
+          reset.disabled = true;
+          try {
+            await request('reset', { method: 'POST', body: JSON.stringify({ id: tag.id, revision: tag.revision, confirm: confirmation }) });
+            await refreshTags();
+            status.textContent = 'Tag reset to unclaimed.';
+          } catch (error) { status.textContent = error.message; }
+          finally { reset.disabled = false; }
+        });
+        item.append(reset);
+      }
       var remove = document.createElement('button');
       remove.type = 'button';
       remove.textContent = 'Delete ' + tag.id;
