@@ -19,6 +19,7 @@ export async function onRequest({ request, env }) {
   } else if (request.method === 'POST' && action === 'create') path = '/batches';
   else if (request.method === 'POST' && action === 'removebatch') path = '/batches/delete';
   else if (request.method === 'POST' && action === 'delete') path = '/delete';
+  else if (request.method === 'POST' && action === 'reset') path = '/reset';
   else return json({ error: 'Unknown action.' }, 400);
 
   let body;
