@@ -43,12 +43,9 @@ textarea{min-height:80px}
 
 <section id="setup">
 <h1>Activate your V I Key® tag</h1>
-<p>To try the demo, enter the claim code <strong>DEMO1234</strong> below and tell us what this tag is for.</p>
+<p>To try the demo, fill in the form below and tell us what this tag is for.</p>
+<p class="hint">On a real tag, the tag carries a single web address. Scanning it opens this page — there is no separate code to type in.</p>
 <form class="card" id="activation-form" autocomplete="off">
-<label for="code">Claim code</label>
-<input type="text" id="code" name="code" required maxlength="16" autocapitalize="characters" autocomplete="off" aria-describedby="code-hint code-error">
-<p class="hint" id="code-hint">Enter <strong>DEMO1234</strong> to continue with the demo.</p>
-<p class="err hidden" id="code-error" role="alert">Enter the demo claim code DEMO1234.</p>
 
 <label for="kind">This tag is for a</label>
 <select id="kind" name="kind"><option value="pet" selected>Pet</option><option value="item">Item</option></select>
@@ -116,7 +113,7 @@ textarea{min-height:80px}
 <button class="btn" type="button" data-demo-share>Text my private link to myself</button>
 <button class="btn" type="button" data-demo-share>Share privately with WhatsApp</button>
 <button class="btn" type="button" data-demo-share>Email my private link to myself</button>
-<p class="small">On a real tag, these options open your messaging app with the private link pre-filled. Choose yourself as the recipient, check it carefully, then send. On a computer, use Copy link instead.</p>
+<p class="small">On a real tag, Text copies the link to your clipboard and opens Messages with your number ready — paste and send. WhatsApp and Email open with the link pre-filled. Choose yourself as the recipient, check it carefully, then send. On a computer, use Copy link instead.</p>
 <p class="small" id="share-status" role="status"></p>
 </div>
 <form id="link-confirm-form">
@@ -274,9 +271,6 @@ textarea{min-height:80px}
   function activate(e){
     if(e)e.preventDefault();
     if(!form.reportValidity())return;
-    var code=form.elements.code.value.replace(/[\s-]/g,'').toUpperCase();
-    $('code-error').classList.toggle('hidden',code==='DEMO1234');
-    if(code!=='DEMO1234'){$('code').focus();return}
     tag={
       kind:kind.value,
       name:form.elements.name.value.trim(),
