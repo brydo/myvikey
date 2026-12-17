@@ -13,8 +13,8 @@ test('landing page presents the pet tag journey and retains working actions', ()
     'Try the demo',
     'Get your tag'
   ]);
-  assert.match(html, /<meta name="description" content="[^"]*from £4\.99/);
-  assert.match(html, /Pay once \(from £4\.99\)/);
+  assert.match(html, /<meta name="description" content="[^"]*zero monthly subscriptions/);
+  assert.match(html, /Pay once • Zero monthly subscriptions/);
   assert.match(html, /<a class="button" href="#get-your-tag">Get Your Tag<\/a>/);
   assert.match(html, /<section class="card" id="get-your-tag">\s*<h2>Get your tag<\/h2>/);
   assert.match(html, /href="\/demo\/">Open the demo<\/a>/);
