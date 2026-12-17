@@ -87,7 +87,7 @@ textarea{min-height:80px}
 <label class="opt"><input type="checkbox" name="methods" value="sms"> Text message</label>
 
 <label>When can a finder contact you?</label>
-<label class="opt"><input type="radio" name="revealMode" value="always"> Always (recommended: a finder can reach you before you know your pet is missing)</label>
+<label class="opt"><input type="radio" name="revealMode" value="always"> Always (recommended: a finder can reach you before you know <span id="missing-what">your pet is</span> missing)</label>
 <label class="opt"><input type="radio" name="revealMode" value="lostonly" checked> Only while the tag is marked lost</label>
 
 <p class="small">On a real tag, your details are used to provide the tag and recovery service. See the <a href="https://vi-key.uk/privacy/">privacy notice</a>.</p>
@@ -104,10 +104,10 @@ textarea{min-height:80px}
 
 <section id="save-link" hidden>
 <p class="small">Step 2 · Save your private manage link</p>
-<h1>Keep your manager link safe</h1>
+<h1>Keep your manage link safe</h1>
 <div class="card">
 <p><strong>On a real tag, this private link is the key to managing it.</strong> Anyone with the link can edit or delete the tag, and it is only shown once after activation. Save it somewhere secure. If you lose it, you can request a new link through your verified email.</p>
-<p class="small">This demo does not create a real tag or manager link. The buttons below are examples only.</p>
+<p class="small">This demo does not create a real tag or manage link. The buttons below are examples only.</p>
 <div class="mono">Demo only — no manager link was created</div>
 <button class="btn sec" type="button" data-demo-share>Copy link</button>
 <button class="btn" type="button" data-demo-share>Text my private link to myself</button>
@@ -213,6 +213,7 @@ textarea{min-height:80px}
     var pet=kind.value==='pet';
     document.querySelectorAll('.pet-only').forEach(function(element){element.classList.toggle('hidden',!pet)});
     needs.required=pet;
+    var mw=document.getElementById('missing-what');if(mw)mw.textContent=pet?'your pet is':"it's";
   }
   function updateFinder(){
     var subject=tag.kind==='pet'?'pet':'item';
