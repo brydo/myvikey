@@ -1,1 +1,315 @@
-SANTA IS PREPARING ALL THE GOOD BOYS AND GIRLS GIFTS ...........THEN HES OFF FOR A REST 
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Santa's workshop is busy · V I Key</title>
+<meta name="description" content="Santa and his elves are busy. Normal service resumes on 25 December.">
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0a1410;
+    --bg2:#0f1f18;
+    --card:#12241c;
+    --line:#24402f;
+    --fg:#e6efe9;
+    --mute:#8ba79a;
+    --pine:#2f7d5c;
+    --mint:#7cc4b8;
+    --gold:#f0c46a;
+    --red:#e2685c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 50% -20%,#1b3d2e 0%,var(--bg) 55%),
+      var(--bg);
+    color:var(--fg);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    overflow-x:hidden;
+  }
+
+  /* ---------- snow ---------- */
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .flake{
+    position:absolute;top:-12px;border-radius:50%;
+    background:#dff1ea;opacity:.55;
+    animation:fall linear infinite;
+  }
+  @keyframes fall{
+    0%{transform:translate3d(0,-10px,0)}
+    100%{transform:translate3d(var(--drift,20px),105vh,0)}
+  }
+
+  main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:32px 16px 72px}
+
+  .eyebrow{
+    font:700 11px/1 ui-monospace,Menlo,monospace;
+    letter-spacing:.2em;text-transform:uppercase;
+    color:var(--gold);margin:0 0 16px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  h1{
+    font-size:clamp(1.75rem,6vw,2.6rem);
+    line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em;
+  }
+  h1 em{font-style:normal;color:var(--gold)}
+  .lede{color:var(--mute);font-size:1.05rem;margin:0 0 26px;max-width:46ch}
+
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px;
+    margin:14px 0;
+    box-shadow:0 12px 34px rgba(0,0,0,.35);
+  }
+  h2{
+    font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--mute);margin:0 0 14px;font-weight:700;
+  }
+
+  /* ---------- departures board ---------- */
+  .board{font-family:ui-monospace,Menlo,monospace;font-size:.86rem}
+  .brow{
+    display:grid;grid-template-columns:1fr auto;
+    gap:4px 12px;padding:9px 0;
+    border-bottom:1px dashed rgba(255,255,255,.07);
+  }
+  .brow:last-child{border-bottom:0}
+  .brow .svc{color:var(--fg);font-weight:700;letter-spacing:.04em}
+  .brow .dest{color:var(--mute);font-size:.78rem;grid-column:1}
+  .brow .stat{grid-row:1 / span 2;grid-column:2;align-self:center;text-align:right;font-size:.74rem;font-weight:700;letter-spacing:.06em}
+  .s-ok{color:var(--mint)}
+  .s-late{color:var(--gold)}
+  .s-bad{color:var(--red)}
+  .s-run{color:var(--mint);animation:blink 1.6s steps(2,end) infinite}
+  @keyframes blink{50%{opacity:.35}}
+
+  /* ---------- elf roster ---------- */
+  .elf{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.07);font-size:.92rem}
+  .elf:last-child{border-bottom:0}
+  .elf .who{font-weight:700;min-width:78px;color:var(--fg)}
+  .elf .what{color:var(--mute);font-size:.88rem}
+  .elf .badge{margin-left:auto;font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+  .elf .badge.hot{color:var(--gold);border-color:rgba(240,196,106,.4);background:rgba(240,196,106,.1)}
+  .elf .badge.off{color:var(--red);border-color:rgba(226,104,92,.4);background:rgba(226,104,92,.1)}
+
+  /* ---------- countdown ---------- */
+  .clock{font:700 clamp(1.4rem,6vw,2rem)/1 ui-monospace,Menlo,monospace;color:var(--gold);letter-spacing:.02em}
+  .clock-sub{color:var(--mute);font-size:.84rem;margin:10px 0 0}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:block;width:100%;text-align:center;text-decoration:none;
+    padding:15px 18px;margin:10px 0;border-radius:12px;border:0;
+    font:inherit;font-weight:700;cursor:pointer;
+    background:var(--mint);color:#08130f;
+    transition:transform .12s ease,background .2s ease;
+  }
+  .btn:hover{background:#93d1c7}
+  .btn:active{transform:scale(.985)}
+  .btn.sec{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:600}
+  .btn.sec:hover{background:#16291f;border-color:var(--pine)}
+
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,150%);
+    background:#16291f;border:1px solid var(--pine);color:var(--fg);
+    padding:13px 18px;border-radius:12px;font-size:.9rem;font-weight:600;
+    box-shadow:0 14px 34px rgba(0,0,0,.55);z-index:20;
+    transition:transform .35s cubic-bezier(.2,.9,.3,1.2);
+    max-width:min(90vw,420px);text-align:center;
+  }
+  .toast.show{transform:translate(-50%,0)}
+
+  .foot{color:var(--mute);font-size:.8rem;text-align:center;margin:26px 0 0;line-height:1.7}
+  .foot a{color:var(--mint)}
+
+  :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .flake{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="snow" aria-hidden="true"></div>
+
+<main>
+
+  <p class="eyebrow"><span class="dot"></span> Workshop status · Busy</p>
+
+  <h1>Santa and the elves are <em>flat out</em>.</h1>
+  <p class="lede">
+    The workshop is running at full capacity, the sleigh is in for its service, and someone
+    has once again tangled the fairy lights beyond all reasonable hope. Normal service resumes
+    on 25&nbsp;December.
+  </p>
+
+  <div class="card">
+    <h2>Sleigh departures</h2>
+    <div class="board">
+      <div class="brow">
+        <span class="svc">SLEIGH&nbsp;1</span>
+        <span class="dest">Everywhere (all at once)</span>
+        <span class="stat s-late">DELAYED</span>
+      </div>
+      <div class="brow">
+        <span class="svc">ELF&nbsp;SHIFT</span>
+        <span class="dest">Workshop floor 2</span>
+        <span class="stat s-run">IN PROGRESS</span>
+      </div>
+      <div class="brow">
+        <span class="svc">COAL&nbsp;9</span>
+        <span class="dest">The naughty list</span>
+        <span class="stat s-ok">ON TIME</span>
+      </div>
+      <div class="brow">
+        <span class="svc">MINCE&nbsp;PIE</span>
+        <span class="dest">Staff canteen</span>
+        <span class="stat s-ok">BOARDING</span>
+      </div>
+      <div class="brow">
+        <span class="svc">PRESENT&nbsp;42</span>
+        <span class="dest">Your house</span>
+        <span class="stat s-bad">AWAITING WRAPPING</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Elf roster</h2>
+    <div class="elf"><span class="who">Bernard</span><span class="what">On a call. Has been on a call since Tuesday.</span><span class="badge hot">Busy</span></div>
+    <div class="elf"><span class="who">Pip</span><span class="what">Untangling the lights. Day four. No progress.</span><span class="badge hot">Busy</span></div>
+    <div class="elf"><span class="who">Nissa</span><span class="what">Quality control. Eating the rejects.</span><span class="badge hot">Busy</span></div>
+    <div class="elf"><span class="who">Gerald</span><span class="what">Asleep in the ribbon bin. Again.</span><span class="badge off">Missing</span></div>
+    <div class="elf"><span class="who">Tinsel</span><span class="what">HR have asked us not to call them that.</span><span class="badge">HR</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Until the sleigh leaves</h2>
+    <p class="clock" id="clock">—</p>
+    <p class="clock-sub" id="clock-sub">Counting down to 25 December.</p>
+  </div>
+
+  <a class="btn" href="https://vi-key.uk">Back to the main page →</a>
+  <button class="btn sec" id="knock" type="button">Knock on the workshop door anyway</button>
+
+  <p class="foot">
+    You've reached a page that isn't quite ready yet.<br>
+    Head back to <a href="https://vi-key.uk">vi-key.uk</a> and we'll see you on the other side.
+  </p>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 1. snow ---------- */
+  if (!reduce) {
+    var snow = document.getElementById("snow");
+    var count = window.innerWidth < 640 ? 26 : 48;
+    var frag = document.createDocumentFragment();
+
+    for (var i = 0; i < count; i++) {
+      var f = document.createElement("span");
+      var size = 1.5 + Math.random() * 3;
+      f.className = "flake";
+      f.style.left = (Math.random() * 100) + "%";
+      f.style.width = size + "px";
+      f.style.height = size + "px";
+      f.style.opacity = (0.25 + Math.random() * 0.45).toFixed(2);
+      f.style.animationDuration = (7 + Math.random() * 11).toFixed(1) + "s";
+      f.style.animationDelay = (-Math.random() * 18).toFixed(1) + "s";
+      f.style.setProperty("--drift", ((Math.random() * 90) - 45).toFixed(0) + "px");
+      frag.appendChild(f);
+    }
+    snow.appendChild(frag);
+  }
+
+  /* ---------- 2. the door ---------- */
+  var quips = [
+    "No answer. Try again in a bit.",
+    "Someone shouted 'WE'RE BUSY' through the letterbox.",
+    "An elf opened the door, looked at you, and closed it.",
+    "You can hear a hammer. Then swearing. Then more hammering.",
+    "Bernard says he'll call you back. He will not call you back.",
+    "The door is locked. It's also painted on. This is a web page.",
+    "A mince pie was posted through the letterbox. That's all you're getting."
+  ];
+  var toast = document.getElementById("toast");
+  var timer;
+  var last = -1;
+
+  document.getElementById("knock").addEventListener("click", function () {
+    var i = Math.floor(Math.random() * quips.length);
+    if (i === last) { i = (i + 1) % quips.length; }
+    last = i;
+    toast.textContent = quips[i];
+    toast.classList.add("show");
+    clearTimeout(timer);
+    timer = setTimeout(function () { toast.classList.remove("show"); }, 3000);
+  });
+
+  /* ---------- 3. countdown ---------- */
+  var clock = document.getElementById("clock");
+  var sub = document.getElementById("clock-sub");
+
+  function target() {
+    var now = new Date();
+    var t = new Date(now.getFullYear(), 11, 25, 0, 0, 0, 0);
+    if (t.getTime() <= now.getTime()) {
+      t = new Date(now.getFullYear() + 1, 11, 25, 0, 0, 0, 0);
+    }
+    return t;
+  }
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function render() {
+    var now = new Date();
+    var t = target();
+    var ms = t.getTime() - now.getTime();
+
+    if (ms <= 0) {
+      clock.textContent = "IT'S CHRISTMAS";
+      sub.textContent = "The sleigh has left. Go and look out of the window.";
+      return;
+    }
+
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+
+    clock.textContent = d + "d " + pad(h) + "h " + pad(m) + "m " + pad(sec) + "s";
+    sub.textContent = "Until " + t.toDateString() + ". The elves are aware.";
+  }
+
+  render();
+  setInterval(render, 1000);
+
+  console.log(
+    "%c🎄 Santa's workshop is busy.\n%cThe elves have asked not to be disturbed. Especially Gerald.",
+    "font-size:14px;font-weight:700;color:#f0c46a",
+    "color:#8ba79a"
+  );
+})();
+</script>
+</body>
+</html>
+
