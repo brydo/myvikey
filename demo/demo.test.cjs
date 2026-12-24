@@ -100,6 +100,17 @@ test('demo notice stays above every view and activation cannot post to the live 
   assert.doesNotMatch(html, /name="revealMode" value="always" checked/);
 });
 
+test('finder view carries its own amber palette and the lost banner uses the lost tokens', () => {
+  const { html } = loadDemo();
+  assert.match(html, /#finder\{[^}]*--accent:#f0b429/);
+  assert.match(html, /#finder\{[^}]*--bg:#1a1512/);
+  assert.match(html, /\.banner\{background:var\(--lost-bg\);border:2px solid var\(--lost\);color:var\(--lost-fg\)/);
+  assert.match(html, /\.banner\{[^}]*text-align:center/);
+  assert.match(html, /\.okmsg\{background:var\(--ok-bg\)/);
+  assert.match(html, /--ok-bg:#16302c/);
+  assert.match(html, /--lost:#ffb4a8;--lost-bg:#5c1a12;--lost-fg:#ffe6e1/);
+});
+
 test('item selection hides pet fields and makes care needs optional', () => {
   const { kind, petOnly, node } = loadDemo();
   const needs = node('needs');
@@ -248,20 +259,20 @@ test('pet name choice follows activation, lost mode and manager changes', () => 
   node('activate-tag').handlers.click();
   linkForm.elements.linkSaved.checked = true;
   linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
-  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® tag.');
+  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® lostandfound tag.');
   assert.equal(node('finder-photo').alt, 'Photo of the pet');
   assert.equal(node('finder-learn').hidden, false);
   node('open-manager').handlers.click();
   assert.equal(node('manager-hide-name').checked, true);
   node('toggle-lost').handlers.click();
   node('view-finder').handlers.click();
-  assert.equal(node('finder-name').textContent, 'Milo');
+  assert.equal(node('finder-name').textContent, 'Milo needs to get home');
   assert.equal(node('finder-photo').alt, 'Photo of Milo');
   assert.equal(node('finder-learn').hidden, true);
   node('open-manager').handlers.click();
   node('toggle-lost').handlers.click();
   node('view-finder').handlers.click();
-  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® tag.');
+  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® lostandfound tag.');
   assert.equal(node('finder-photo').alt, 'Photo of the pet');
   node('open-manager').handlers.click();
   const choice = node('manager-hide-name');
@@ -270,6 +281,19 @@ test('pet name choice follows activation, lost mode and manager changes', () => 
   node('view-finder').handlers.click();
   assert.equal(node('finder-name').textContent, 'Milo');
   assert.equal(node('finder-photo').alt, 'Photo of Milo');
+});
+
+test('lost heading falls back to the subject when no name is set', () => {
+  const { form, linkForm, node } = loadDemo();
+  form.elements.name.value = '';
+  node('activate-tag').handlers.click();
+  node('demo-confirm-email').handlers.click();
+  linkForm.elements.linkSaved.checked = true;
+  linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
+  node('open-manager').handlers.click();
+  node('toggle-lost').handlers.click();
+  node('view-finder').handlers.click();
+  assert.equal(node('finder-name').textContent, 'This pet needs to get home');
 });
 
 test('name hiding applies only to pets', () => {
