@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Activate your tag · V I Key®</title>
 <style>
-:root{color-scheme:dark;--bg:#161f21;--bg-gradient:radial-gradient(circle at top,#1f2b2e 0%,#161f21 70%);--card:#1e2a2d;--fg:#d9e2e0;--mute:#93a5a4;--line:#2f4145;--accent:#7cc4b8;--accent-hover:#93d1c7;--accent-fg:#10201f;--danger:#ff9b92;--danger-bg:#3a1512;--danger-solid:#a63d34;--ok:#7cc4b8}
+:root{color-scheme:dark;--bg:#161f21;--bg-gradient:radial-gradient(circle at top,#1f2b2e 0%,#161f21 70%);--card:#1e2a2d;--fg:#d9e2e0;--mute:#93a5a4;--line:#2f4145;--accent:#7cc4b8;--accent-hover:#93d1c7;--accent-fg:#10201f;--danger:#ff9b92;--danger-bg:#3a1512;--danger-solid:#a63d34;--ok:#7cc4b8;--ok-bg:#16302c;--lost:#ffb4a8;--lost-bg:#5c1a12;--lost-fg:#ffe6e1}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg-gradient);background-color:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main{max-width:520px;margin:0 auto;padding:16px}
@@ -26,15 +26,16 @@ textarea{min-height:80px}
 .btn:not(.sec):not(.danger):hover{background:var(--accent-hover)}
 .btn.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
 .btn.danger{background:var(--danger-solid);color:#fff}
-.banner{background:var(--danger-bg);border:2px solid var(--danger);color:#ffd9d5;border-radius:12px;padding:14px 16px;font-weight:700;font-size:1.1rem}
+.banner{background:var(--lost-bg);border:2px solid var(--lost);color:var(--lost-fg);border-radius:12px;padding:14px 16px;font-weight:700;font-size:1.1rem;text-align:center}
 .err{background:var(--danger-bg);border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:10px;margin:12px 0}
-.okmsg{border:1px solid var(--ok);color:var(--ok);border-radius:8px;padding:10px;margin:12px 0}
+.okmsg{background:var(--ok-bg);border:1px solid var(--ok);color:var(--ok);border-radius:8px;padding:10px;margin:12px 0}
 .mono{font-family:ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--line)}
 .small{font-size:.85rem;color:var(--mute)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .photo{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;margin:8px 0}
 .hidden{display:none}
 [hidden]{display:none!important}
+#finder{--bg:#1a1512;--bg-gradient:radial-gradient(circle at top,#241d18 0%,#1a1512 70%);--card:#241d18;--fg:#f0e6dc;--mute:#b3a294;--line:#3a2f27;--accent:#f0b429;--accent-hover:#f6c65c;--accent-fg:#1a1204;--ok:#8fd6a0;--ok-bg:#122a1c;--lost:#ffb4a8;--lost-bg:#5c1a12;--lost-fg:#ffe6e1;background:var(--bg-gradient);background-color:var(--bg);color:var(--fg);border-radius:14px;padding:16px;margin:12px 0}
 </style>
 </head>
 <body>
@@ -127,7 +128,7 @@ textarea{min-height:80px}
 <p class="small">Finder view · This is what someone scanning the tag sees</p>
 <div class="banner" id="lost-banner" hidden>This pet has been reported LOST. Please contact the owner.</div>
 <h1 id="finder-name"></h1>
-<p id="finder-learn" hidden><a href="https://www.vi-key.uk/lostandfound">Learn about V I Key®</a></p>
+<p id="finder-learn" hidden><a href="https://www.vi-key.uk/lostandfound">Learn about V I Key® lostandfound</a></p>
 <p id="finder-kind"></p>
 <img class="photo" id="finder-photo" alt="" hidden>
 <p class="small" id="photo-note"></p>
@@ -221,7 +222,7 @@ textarea{min-height:80px}
     $('lost-banner').hidden=!lost;
     $('lost-preview').textContent=$('lost-banner').textContent;
     $('lost-preview').hidden=!lost;
-    $('finder-name').textContent=showName()?tag.name:'Hello! I’m wearing a V I Key® tag.';
+    $('finder-name').textContent=lost?(tag.name?tag.name+' needs to get home':'This '+subject+' needs to get home'):(showName()?tag.name:'Hello! I’m wearing a V I Key® lostandfound tag.');
     $('finder-learn').hidden=showName();
     if(ownPhoto)$('finder-photo').alt=showName()?'Photo of '+tag.name:'Photo of the pet';
     $('finder-kind').textContent=tag.kind==='pet'?'Pet':'Item';
