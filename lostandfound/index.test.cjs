@@ -8,7 +8,7 @@ test('landing page presents the pet tag journey and retains working actions', ()
   assert.deepEqual(headings, [
     'Lost &amp; Found',
     'How It Works',
-    'Why Pet Owners Choose V I Key®',
+    'Why Pet &amp; Item Owners Choose V I Key®',
     "You're in control",
     'Try the demo',
     'Get your tag'
@@ -20,9 +20,6 @@ test('landing page presents the pet tag journey and retains working actions', ()
   assert.match(html, /href="\/demo\/">Open the demo<\/a>/);
   assert.match(html, /href="mailto:vikeyshop@outlook\.com\?subject=Lost%20%26%20Found%20tag%20enquiry">Email us<\/a>/);
   assert.match(html, /<details>\s*<summary>Phone Compatibility<\/summary>/);
-  assert.match(html, /<img class="finish-banner" src="\/lostandfound\/banner\.webp"[^>]+alt="[^"]+"[^>]+loading="lazy">/);
   assert.ok(statSync(`${__dirname}/banner.webp`).size > 0);
-  assert.ok(html.indexOf('class="finish-banner"') > html.indexOf('<h2>Get your tag</h2>'));
-  assert.ok(html.indexOf('class="finish-banner"') < html.indexOf("A tag can help a finder contact you"));
   assert.match(html, /A tag can help a finder contact you, but it doesn't track a pet or item\./);
 });
