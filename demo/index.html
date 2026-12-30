@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Activate yourV I Key® lostandfound tag</title>
+<title>Activate your V I Key® lostandfound tag</title>
 <style>
 :root{color-scheme:dark;--bg:#161f21;--bg-gradient:radial-gradient(circle at top,#1f2b2e 0%,#161f21 70%);--card:#1e2a2d;--fg:#d9e2e0;--mute:#93a5a4;--line:#2f4145;--accent:#7cc4b8;--accent-hover:#93d1c7;--accent-fg:#10201f;--danger:#ff9b92;--danger-bg:#3a1512;--danger-solid:#a63d34;--ok:#7cc4b8;--ok-bg:#16302c;--lost:#ffb4a8;--lost-bg:#5c1a12;--lost-fg:#ffe6e1}
 *{box-sizing:border-box}
@@ -43,15 +43,15 @@ textarea{min-height:80px}
 <div class="okmsg" id="demo-notice" role="note"><strong>Demo only.</strong> No tag will be activated, and nothing is sent or saved. Use fictional details; all screens and changes stay in this page until you refresh.</div>
 
 <section id="setup">
-<h1>Activate your V I Key® lostandfound tag</h1>
-<p>To try the demo, fill in the form below and tell us what this tag is for.</p>
+<h1 id="demo-title">Activate your V I Key® pet tag</h1>
+<p id="demo-intro">To try the demo, fill in the form below and tell us about your pet.</p>
 <p class="hint">On a real tag, the tag carries a single web address. Scanning it opens this page — there is no separate code to type in.</p>
 <form class="card" id="activation-form" autocomplete="off">
 
 <label for="kind">This tag is for a</label>
 <select id="kind" name="kind"><option value="pet" selected>Pet</option><option value="item">Item</option></select>
 
-<label for="name">Name <span class="hint">(pet name or item label, max 40)</span></label>
+<label for="name">Name <span class="hint" id="demo-name-hint">(pet name, max 40)</span></label>
 <input type="text" id="name" name="name" maxlength="40" required value="">
 
 <label for="desc">Description <span class="hint">(max 120)</span></label>
@@ -214,6 +214,9 @@ textarea{min-height:80px}
     var pet=kind.value==='pet';
     document.querySelectorAll('.pet-only').forEach(function(element){element.classList.toggle('hidden',!pet)});
     needs.required=pet;
+    var dt=document.getElementById('demo-title');if(dt)dt.textContent=pet?'Activate your V I Key® pet tag':'Activate your V I Key® item tag';
+    var di=document.getElementById('demo-intro');if(di)di.textContent=pet?'To try the demo, fill in the form below and tell us about your pet.':'To try the demo, fill in the form below and tell us what this item is.';
+    var dh=document.getElementById('demo-name-hint');if(dh)dh.textContent=pet?'(pet name, max 40)':'(item label, max 40)';
     var mw=document.getElementById('missing-what');if(mw)mw.textContent=pet?'your pet is':"it's";
   }
   function updateFinder(){
