@@ -85,7 +85,7 @@
     if (!visible.length) tags.textContent = 'No matching tags.';
     visible.forEach(function (tag) {
       var item = document.createElement('li');
-      item.textContent = tag.id + ' — ' + tag.status + (tag.kind ? ' — ' + tag.kind : '') + (tag.status === 'active' ? ': ' + (tag.name || '') : '');
+      item.textContent = tag.id + ' — ' + tag.status + (tag.kind ? ' — ' + tag.kind : '') + (tag.status === 'active' ? ': ' + (tag.name || '') : '') + (tag.createdAt ? ' — ' + new Date(tag.createdAt).toLocaleString() : '');
       if (tag.status === 'active') {
         var reset = document.createElement('button');
         reset.type = 'button';
