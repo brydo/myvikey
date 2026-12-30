@@ -24,6 +24,11 @@
             <form id="createBatch">
                 <label for="count">Number of tags (1–50)</label>
                 <input id="count" type="number" min="1" max="50" step="1" required value="1">
+                <label for="kind">Tag type</label>
+                <select id="kind">
+                    <option value="pet" selected>Pet</option>
+                    <option value="item">Item</option>
+                </select>
                 <button type="submit">Create tags</button>
             </form>
             <p>If creation is interrupted, refresh the batch list before retrying to avoid duplicates.</p>

@@ -148,15 +148,16 @@
   document.getElementById('createBatch').addEventListener('submit', async function (event) {
     event.preventDefault();
     var count = Number(document.getElementById('count').value);
+    var kind = document.getElementById('kind').value === 'item' ? 'item' : 'pet';
     if (!Number.isInteger(count) || count < 1 || count > 50) { status.textContent = 'Choose a whole number between 1 and 50.'; return; }
-    if (!window.confirm('Create ' + count + ' tags in the live database?')) return;
+    if (!window.confirm('Create ' + count + ' ' + kind + ' tags in the live database?')) return;
     var button = event.currentTarget.querySelector('button');
     button.disabled = true;
     status.textContent = 'Creating tags…';
     try {
-      var result = await (await request('create', { method: 'POST', body: JSON.stringify({ count: count }) })).json();
+      var result = await (await request('create', { method: 'POST', body: JSON.stringify({ count: count, kind: kind }) })).json();
       await Promise.all([refreshBatches(), refreshTags()]);
-      status.textContent = 'Created ' + result.tag_count + ' tags. Download the new CSV and save it privately.';
+      status.textContent = 'Created ' + result.tag_count + ' ' + kind + ' tags. Download the new CSV and save it privately.';
     } catch (error) { status.textContent = error.message + ' Check the batch list before retrying.'; }
     finally { button.disabled = false; }
   });
