@@ -78,8 +78,10 @@
     tags.replaceChildren();
     var active = data.tags.filter(function (tag) { return tag.status === 'active'; }).length;
     var unclaimed = data.tags.filter(function (tag) { return tag.status === 'unclaimed'; }).length;
-    counts.textContent = 'Total: ' + data.tags.length + ' · Active: ' + active + ' · Unclaimed: ' + unclaimed;
-    var visible = data.tags.filter(function (tag) { return tagFilter.value === 'all' || tag.status === tagFilter.value; });
+    var pet = data.tags.filter(function (tag) { return tag.kind === 'pet'; }).length;
+    var item = data.tags.filter(function (tag) { return tag.kind === 'item'; }).length;
+    counts.textContent = 'Total: ' + data.tags.length + ' · Active: ' + active + ' · Unclaimed: ' + unclaimed + ' · Pet: ' + pet + ' · Item: ' + item;
+    var visible = data.tags.filter(function (tag) { var v = tagFilter.value; if (v === 'all') return true; if (v === 'pet' || v === 'item') return tag.kind === v; return tag.status === v; });
     if (!visible.length) tags.textContent = 'No matching tags.';
     visible.forEach(function (tag) {
       var item = document.createElement('li');
