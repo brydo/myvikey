@@ -6,6 +6,7 @@
   var tags = document.getElementById('tags');
   var counts = document.getElementById('counts');
   var tagFilter = document.getElementById('tagFilter');
+  var batchFilter = document.getElementById('batchFilter');
 
   async function request(action, options) {
     options = options || {};
@@ -74,60 +75,93 @@
   }
   async function refreshTags() {
     var data = await (await request('tags')).json();
+    var batchData = await (await request('batches')).json();
     if (sections.hidden) return;
     tags.replaceChildren();
+    var currentBatch = batchFilter.value;
+    batchFilter.replaceChildren();
+    var allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = 'All batches';
+    batchFilter.append(allOpt);
+    batchData.batches.forEach(function (batch) {
+      var opt = document.createElement('option');
+      opt.value = String(batch.created_at);
+      opt.textContent = new Date(batch.created_at).toLocaleString() + ' — ' + batch.tag_count + ' tags';
+      batchFilter.append(opt);
+    });
+    batchFilter.value = currentBatch;
+    if (batchFilter.value !== currentBatch) batchFilter.value = 'all';
     var active = data.tags.filter(function (tag) { return tag.status === 'active'; }).length;
     var unclaimed = data.tags.filter(function (tag) { return tag.status === 'unclaimed'; }).length;
     var pet = data.tags.filter(function (tag) { return tag.kind === 'pet'; }).length;
     var item = data.tags.filter(function (tag) { return tag.kind === 'item'; }).length;
     counts.textContent = 'Total: ' + data.tags.length + ' · Active: ' + active + ' · Unclaimed: ' + unclaimed + ' · Pet: ' + pet + ' · Item: ' + item;
     var visible = data.tags.filter(function (tag) { var v = tagFilter.value; if (v === 'all') return true; if (v === 'pet' || v === 'item') return tag.kind === v; return tag.status === v; });
-    if (!visible.length) tags.textContent = 'No matching tags.';
+    if (batchFilter.value !== 'all') visible = visible.filter(function (tag) { return String(tag.createdAt) === batchFilter.value; });
+    if (!visible.length) { tags.textContent = 'No matching tags.'; return; }
+    var groups = {};
     visible.forEach(function (tag) {
-      var item = document.createElement('li');
-      item.textContent = tag.id + ' — ' + tag.status + (tag.kind ? ' — ' + tag.kind : '') + (tag.status === 'active' ? ': ' + (tag.name || '') : '') + (tag.createdAt ? ' — ' + new Date(tag.createdAt).toLocaleString() : '');
-      if (tag.status === 'active') {
-        var reset = document.createElement('button');
-        reset.type = 'button';
-        reset.textContent = 'Reset ' + tag.id;
-        reset.addEventListener('click', async function () {
-          var confirmText = 'RESET ' + tag.id;
-          var confirmation = window.prompt('Return this tag to unclaimed? Its details, photo and manage link are removed, but the tag keeps working so its owner can activate it again. Type ' + confirmText);
-          if (confirmation !== confirmText) return;
-          reset.disabled = true;
-          try {
-            await request('reset', { method: 'POST', body: JSON.stringify({ id: tag.id, revision: tag.revision, confirm: confirmation }) });
-            await refreshTags();
-            status.textContent = 'Tag reset to unclaimed.';
-          } catch (error) { status.textContent = error.message; }
-          finally { reset.disabled = false; }
-        });
-        item.append(reset);
-      }
-      var remove = document.createElement('button');
-      remove.type = 'button';
-      remove.textContent = 'Delete ' + tag.id;
-      remove.addEventListener('click', async function () {
-        var confirmText = 'DELETE ' + tag.id;
-        var confirmation = window.prompt('Permanently delete this ' + tag.status + ' tag, its details, photo and manage link? Type ' + confirmText);
-        if (confirmation !== confirmText) return;
-        var activeConfirm = '';
+      var key = tag.createdAt || 0;
+      (groups[key] = groups[key] || []).push(tag);
+    });
+    Object.keys(groups).sort(function (a, b) { return Number(b) - Number(a); }).forEach(function (key) {
+      var groupTags = groups[key];
+      var li = document.createElement('li');
+      var details = document.createElement('details');
+      var summary = document.createElement('summary');
+      summary.textContent = 'Batch ' + new Date(Number(key)).toLocaleString() + ' — ' + groupTags.length + ' tags';
+      details.append(summary);
+      var innerUl = document.createElement('ul');
+      groupTags.forEach(function (tag) {
+        var item = document.createElement('li');
+        item.textContent = tag.id + ' — ' + tag.status + (tag.kind ? ' — ' + tag.kind : '') + (tag.status === 'active' ? ': ' + (tag.name || '') : '') + (tag.createdAt ? ' — ' + new Date(tag.createdAt).toLocaleString() : '');
         if (tag.status === 'active') {
-          activeConfirm = window.prompt('This tag is ACTIVE. Type DELETE ACTIVE ' + tag.id + ' to confirm permanent deletion.');
-          if (activeConfirm !== 'DELETE ACTIVE ' + tag.id) return;
+          var reset = document.createElement('button');
+          reset.type = 'button';
+          reset.textContent = 'Reset ' + tag.id;
+          reset.addEventListener('click', async function () {
+            var confirmText = 'RESET ' + tag.id;
+            var confirmation = window.prompt('Return this tag to unclaimed? Its details, photo and manage link are removed, but the tag keeps working so its owner can activate it again. Type ' + confirmText);
+            if (confirmation !== confirmText) return;
+            reset.disabled = true;
+            try {
+              await request('reset', { method: 'POST', body: JSON.stringify({ id: tag.id, revision: tag.revision, confirm: confirmation }) });
+              await refreshTags();
+              status.textContent = 'Tag reset to unclaimed.';
+            } catch (error) { status.textContent = error.message; }
+            finally { reset.disabled = false; }
+          });
+          item.append(reset);
         }
-        remove.disabled = true;
-        try {
-          await request('delete', { method: 'POST', body: JSON.stringify({
-            id: tag.id, revision: tag.revision, status: tag.status, confirm: confirmation, activeConfirm: activeConfirm
-          }) });
-          await refreshTags();
-          status.textContent = 'Tag deleted.';
-        } catch (error) { status.textContent = error.message; }
-        finally { remove.disabled = false; }
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Delete ' + tag.id;
+        remove.addEventListener('click', async function () {
+          var confirmText = 'DELETE ' + tag.id;
+          var confirmation = window.prompt('Permanently delete this ' + tag.status + ' tag, its details, photo and manage link? Type ' + confirmText);
+          if (confirmation !== confirmText) return;
+          var activeConfirm = '';
+          if (tag.status === 'active') {
+            activeConfirm = window.prompt('This tag is ACTIVE. Type DELETE ACTIVE ' + tag.id + ' to confirm permanent deletion.');
+            if (activeConfirm !== 'DELETE ACTIVE ' + tag.id) return;
+          }
+          remove.disabled = true;
+          try {
+            await request('delete', { method: 'POST', body: JSON.stringify({
+              id: tag.id, revision: tag.revision, status: tag.status, confirm: confirmation, activeConfirm: activeConfirm
+            }) });
+            await refreshTags();
+            status.textContent = 'Tag deleted.';
+          } catch (error) { status.textContent = error.message; }
+          finally { remove.disabled = false; }
+        });
+        item.append(remove);
+        innerUl.append(item);
       });
-      item.append(remove);
-      tags.append(item);
+      details.append(innerUl);
+      li.append(details);
+      tags.append(li);
     });
   }
   async function refresh(fn) {
@@ -136,6 +170,7 @@
   }
   document.getElementById('refreshTags').addEventListener('click', function () { refresh(refreshTags); });
   tagFilter.addEventListener('change', function () { refresh(refreshTags); });
+  batchFilter.addEventListener('change', function () { refresh(refreshTags); });
   document.getElementById('refreshBatches').addEventListener('click', async function (event) {
     var button = event.currentTarget;
     button.disabled = true;
