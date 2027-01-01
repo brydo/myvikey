@@ -18,13 +18,14 @@ function page(fetch, prompt = () => '') {
     createElement() { return element(Symbol()); },
     addEventListener(name, fn) { this[name] = fn; }
   };
+  const window = { prompt };
   runInNewContext(readFileSync(`${__dirname}/lostfound.js`, 'utf8'), {
     document, fetch, sessionStorage: { getItem() { return 'test-session'; } },
-    Date, URL, setTimeout, window: { prompt }
+    Date, URL, setTimeout, window
   });
   element('sections').hidden = false;
   const button = element('refreshBatches');
-  return { element, document, button, click: () => button.click({ currentTarget: button }) };
+  return { element, document, window, button, click: () => button.click({ currentTarget: button }) };
 }
 
 test('refreshing batches shows progress and confirms the updated list', async () => {
@@ -44,6 +45,27 @@ test('refreshing batches shows progress and confirms the updated list', async ()
   assert.equal(p.element('batches').textContent, 'No web-created batches yet.');
   assert.equal(p.element('batchStatus').textContent, 'Batch list refreshed.');
   assert.equal(p.button.disabled, false);
+});
+
+test('batch creation accepts 1000 tags and rejects 1001', async () => {
+  const requests = [];
+  const p = page(async (path, options) => {
+    requests.push({ path, options });
+    if (path.endsWith('create')) return Response.json({ tag_count: 1000 });
+    return Response.json(path.endsWith('batches') ? { batches: [] } : { tags: [] });
+  });
+  p.element('count').value = '1001';
+  p.element('kind').value = 'pet';
+  await p.element('createBatch').submit({ preventDefault() {} });
+  assert.equal(p.element('status').textContent, 'Choose a whole number between 1 and 1000.');
+  assert.equal(requests.length, 0);
+
+  p.element('count').value = '1000';
+  p.element('createBatch').querySelector = () => ({ disabled: false });
+  p.window.confirm = () => true;
+  await p.element('createBatch').submit({ preventDefault() {}, currentTarget: p.element('createBatch') });
+  assert.deepEqual(JSON.parse(requests[0].options.body), { count: 1000, kind: 'pet' });
+  assert.match(p.element('status').textContent, /Created 1000 pet tags/);
 });
 
 test('a failed refresh reports the error beside the batch list', async () => {

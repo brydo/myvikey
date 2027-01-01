@@ -151,7 +151,7 @@
     event.preventDefault();
     var count = Number(document.getElementById('count').value);
     var kind = document.getElementById('kind').value === 'item' ? 'item' : 'pet';
-    if (!Number.isInteger(count) || count < 1 || count > 50) { status.textContent = 'Choose a whole number between 1 and 50.'; return; }
+    if (!Number.isInteger(count) || count < 1 || count > 1000) { status.textContent = 'Choose a whole number between 1 and 1000.'; return; }
     if (!window.confirm('Create ' + count + ' ' + kind + ' tags in the live database?')) return;
     var button = event.currentTarget.querySelector('button');
     button.disabled = true;
