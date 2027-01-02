@@ -259,7 +259,7 @@ test('pet name choice follows activation, lost mode and manager changes', () => 
   node('activate-tag').handlers.click();
   linkForm.elements.linkSaved.checked = true;
   linkForm.handlers.submit.call(linkForm, { preventDefault() {} });
-  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® lostandfound tag.');
+  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® lost and found tag.');
   assert.equal(node('finder-photo').alt, 'Photo of the pet');
   assert.equal(node('finder-learn').hidden, false);
   node('open-manager').handlers.click();
