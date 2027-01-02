@@ -225,7 +225,7 @@ textarea{min-height:80px}
     $('lost-banner').hidden=!lost;
     $('lost-preview').textContent=$('lost-banner').textContent;
     $('lost-preview').hidden=!lost;
-    $('finder-name').textContent=lost?(tag.name?tag.name+' needs to get home':'This '+subject+' needs to get home'):(showName()?tag.name:'Hello! I’m wearing a V I Key® lost and found tag.');
+    $('finder-name').textContent=lost?(tag.name?tag.name+' needs to get home':'This '+subject+' needs to get home'):(showName()?tag.name:'Hello! I’m wearing a V I Key® lost and found tag..');
     $('finder-learn').hidden=showName();
     if(ownPhoto)$('finder-photo').alt=showName()?'Photo of '+tag.name:'Photo of the pet';
     $('finder-kind').textContent=tag.kind==='pet'?'Pet':'Item';
