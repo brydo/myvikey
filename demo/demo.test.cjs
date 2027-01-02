@@ -111,19 +111,24 @@ test('finder view carries its own amber palette and the lost banner uses the los
   assert.match(html, /--lost:#ffb4a8;--lost-bg:#5c1a12;--lost-fg:#ffe6e1/);
 });
 
-test('item selection hides pet fields and makes care needs optional', () => {
+test('pet-first demo can switch between item and pet fields', () => {
   const { kind, petOnly, node } = loadDemo();
   const needs = node('needs');
+  assert.equal(kind.value, 'pet');
+  assert.equal(node('switch-kind').textContent, 'Try an item tag instead');
   assert.equal(needs.required, true);
   assert.equal(petOnly.classList.contains('hidden'), false);
 
-  kind.value = 'item';
-  kind.handlers.change();
+  node('switch-kind').handlers.click();
+  assert.equal(kind.value, 'item');
+  assert.equal(node('switch-kind').textContent, 'Try a pet tag instead');
+  assert.equal(node('demo-title').textContent, 'Activate your V I Key® item tag');
   assert.equal(needs.required, false);
   assert.equal(petOnly.classList.contains('hidden'), true);
 
-  kind.value = 'pet';
-  kind.handlers.change();
+  node('switch-kind').handlers.click();
+  assert.equal(kind.value, 'pet');
+  assert.equal(node('demo-title').textContent, 'Activate your V I Key® pet tag');
   assert.equal(needs.required, true);
   assert.equal(petOnly.classList.contains('hidden'), false);
 });
@@ -220,9 +225,8 @@ test('manager recovery email is unobtrusive and its form only simulates sending'
 });
 
 test('item lost preview matches the finder alert and contact remains available when always selected', () => {
-  const { kind, linkForm, revealMode, node } = loadDemo();
-  kind.value = 'item';
-  kind.handlers.change();
+  const { linkForm, revealMode, node } = loadDemo();
+  node('switch-kind').handlers.click();
   revealMode.value = 'always';
   node('activate-tag').handlers.click();
   node('demo-confirm-email').handlers.click();
@@ -297,9 +301,8 @@ test('lost heading falls back to the subject when no name is set', () => {
 });
 
 test('name hiding applies only to pets', () => {
-  const { form, kind, linkForm, node } = loadDemo();
-  kind.value = 'item';
-  kind.handlers.change();
+  const { form, linkForm, node } = loadDemo();
+  node('switch-kind').handlers.click();
   form.elements.hideNameUntilLost.checked = true;
   node('activate-tag').handlers.click();
   linkForm.elements.linkSaved.checked = true;
