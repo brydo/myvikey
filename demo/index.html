@@ -91,7 +91,7 @@ textarea{min-height:80px}
 <label class="opt"><input type="radio" name="revealMode" value="always"> <span>Always (recommended: a finder can reach you before you know <span id="missing-what">your pet is</span> missing)</span></label>
 <label class="opt"><input type="radio" name="revealMode" value="lostonly" checked> Only while the tag is marked lost</label>
 
-<p class="small">On a real tag, your details are used to provide the tag and recovery service. See the <a href="https://vi-key.uk/privacy/">privacy notice</a>.</p>
+<p class="small">On a real tag, your details are used to provide the tag and recovery service. See the <a href="/privacy/">privacy notice</a>.</p>
 <button class="btn" id="activate-tag" type="button">Send verification email</button>
 </form>
 </section>
@@ -126,9 +126,9 @@ textarea{min-height:80px}
 
 <section id="finder" hidden>
 <p class="small">Finder view · This is what someone tapping the tag sees</p>
-<div class="banner" id="lost-banner" hidden>This pet has been reported LOST. Please contact the owner.</div>
+<div class="banner" id="lost-banner" hidden>🚨 This pet has been reported LOST. Please contact the owner.</div>
 <h1 id="finder-name"></h1>
-<p id="finder-learn" hidden><a href="https://www.vi-key.uk/lostandfound">Learn about lost and found tags</a></p>
+<p id="finder-learn" hidden><a href="/lostandfound/">Learn about lost and found tags</a></p>
 <p id="finder-kind"></p>
 <img class="photo" id="finder-photo" alt="" hidden>
 <p class="small" id="photo-note"></p>
@@ -140,7 +140,7 @@ textarea{min-height:80px}
 </div>
 <div class="card">
 <h2>Contact the owner</h2>
-<p id="contact-unavailable" class="small" hidden>The owner only shows contact details while this tag is marked lost.</p>
+<p id="contact-unavailable" class="small" hidden>The owner has chosen to be contactable only while this pet is marked lost.</p>
 <button class="btn" id="contact-owner" type="button" hidden>Contact the owner</button>
 <div id="contact-details" hidden>
 <p class="small">Demo only: on a real tag, a bot check comes before the contact buttons.</p>
@@ -221,7 +221,7 @@ textarea{min-height:80px}
   }
   function updateFinder(){
     var subject=tag.kind==='pet'?'pet':'item';
-    $('lost-banner').textContent='This '+subject+' has been reported LOST. Please contact the owner.';
+    $('lost-banner').textContent='🚨 This '+subject+' has been reported LOST. Please contact the owner.';
     $('lost-banner').hidden=!lost;
     $('lost-preview').textContent=$('lost-banner').textContent;
     $('lost-preview').hidden=!lost;
@@ -240,6 +240,7 @@ textarea{min-height:80px}
     $('contact-owner').hidden=!canContact;
     $('contact-details').hidden=true;
     $('contact-unavailable').hidden=canContact;
+    $('contact-unavailable').textContent='The owner has chosen to be contactable only while this '+subject+' is marked lost.';
     $('include-location').checked=false;
     $('contact-status').textContent='';
     ['call','whatsapp','sms'].forEach(function(method){

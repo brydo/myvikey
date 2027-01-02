@@ -272,7 +272,7 @@ test('pet name choice follows activation, lost mode and manager changes', () => 
   node('open-manager').handlers.click();
   node('toggle-lost').handlers.click();
   node('view-finder').handlers.click();
-  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® lostandfound tag.');
+  assert.equal(node('finder-name').textContent, 'Hello! I’m wearing a V I Key® lost and found tag.');
   assert.equal(node('finder-photo').alt, 'Photo of the pet');
   node('open-manager').handlers.click();
   const choice = node('manager-hide-name');

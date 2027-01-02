@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync, statSync } = require('node:fs');
 
-test('landing page presents the pet tag journey and retains working actions', () => {
+test('landing page presents the lost-and-found tag journey and retains working actions', () => {
   const html = readFileSync(`${__dirname}/index.html`, 'utf8');
   const headings = [...html.matchAll(/<h[12]>(.*?)<\/h[12]>/g)].map(match => match[1]);
   assert.deepEqual(headings, [
@@ -14,6 +14,9 @@ test('landing page presents the pet tag journey and retains working actions', ()
     'Get your tag'
   ]);
   assert.match(html, /<meta name="description" content="[^"]*zero monthly subscriptions/);
+  assert.match(html, /optional location sharing when a pet or item is found/);
+  assert.match(html, /open the tag's page/);
+  assert.match(html, /banner at the top of the tag's page/);
   assert.match(html, /Pay once • Zero monthly subscriptions/);
   assert.match(html, /<a class="button" href="#get-your-tag">Get Your Tag<\/a>/);
   assert.match(html, /<section class="card" id="get-your-tag">\s*<h2>Get your tag<\/h2>/);
